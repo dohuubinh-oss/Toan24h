@@ -232,10 +232,8 @@ function EditorItem({
 
   const [isQrModalOpen, setIsQrModalOpen] = React.useState(false)
   const [isInAppCameraOpen, setIsInAppCameraOpen] = React.useState(false)
-  const [qrSessionId, setQrSessionId] = React.useState('')
 
   const [isDiagramQrModalOpen, setIsDiagramQrModalOpen] = React.useState(false)
-  const [diagramQrSessionId, setDiagramQrSessionId] = React.useState('')
 
   const isMobileDevice = () => {
     if (typeof window === 'undefined') return false
@@ -246,14 +244,10 @@ function EditorItem({
   }
 
   const handleOpenQrModal = () => {
-    const newSession = 'sess_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now()
-    setQrSessionId(newSession)
     setIsQrModalOpen(true)
   }
 
   const handleOpenDiagramQrModal = () => {
-    const newSession = 'sess_diag_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now()
-    setDiagramQrSessionId(newSession)
     setIsDiagramQrModalOpen(true)
   }
 
@@ -457,7 +451,6 @@ function EditorItem({
       <MobileQrUploadModal
         isOpen={isQrModalOpen}
         onClose={() => setIsQrModalOpen(false)}
-        sessionId={qrSessionId}
         onUploadSuccess={handleQrUploadSuccess}
         onSwitchToInAppCamera={() => {
           setIsQrModalOpen(false)
@@ -469,7 +462,6 @@ function EditorItem({
       <MobileQrUploadModal
         isOpen={isDiagramQrModalOpen}
         onClose={() => setIsDiagramQrModalOpen(false)}
-        sessionId={diagramQrSessionId}
         uploadType="diagram"
         onUploadSuccess={(_text, dUrl) => {
           if (dUrl) {

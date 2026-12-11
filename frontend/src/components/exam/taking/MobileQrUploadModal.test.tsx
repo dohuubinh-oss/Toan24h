@@ -2,11 +2,12 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import MobileQrUploadModal from './MobileQrUploadModal'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, createMobileUploadSession } from '@/lib/api'
 
-// Mock apiFetch
+// Mock apiFetch & createMobileUploadSession
 vi.mock('@/lib/api', () => ({
   apiFetch: vi.fn(),
+  createMobileUploadSession: vi.fn(),
 }))
 
 // Mock Toast
@@ -102,11 +103,47 @@ describe('MobileQrUploadModal Component', () => {
     expect(screen.getByText('Tạo mã QR mới')).toBeInTheDocument()
 
     // Click recreate
+    ;(createMobileUploadSession as any).mockResolvedValueOnce({
+      sessionId: 'srv-refreshed-456',
+      uploadType: 'ocr',
+      expiresIn: 600,
+    })
     ;(apiFetch as any).mockResolvedValue({ status: 'waiting' })
     await act(async () => {
       fireEvent.click(screen.getByText('Tạo mã QR mới'))
     })
 
+    expect(createMobileUploadSession).toHaveBeenCalledWith('ocr')
     expect(screen.getByText('10:00')).toBeInTheDocument()
+  })
+
+  it('requests a backend-registered session when opened without preset sessionId', async () => {
+    ;(createMobileUploadSession as any).mockResolvedValue({
+      sessionId: 'srv-diagram-999',
+      uploadType: 'diagram',
+      expiresIn: 600,
+    })
+    ;(apiFetch as any).mockResolvedValue({ status: 'waiting' })
+
+    render(
+      <MobileQrUploadModal
+        isOpen={true}
+        onClose={vi.fn()}
+        onUploadSuccess={vi.fn()}
+        uploadType="diagram"
+      />
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(createMobileUploadSession).toHaveBeenCalledWith('diagram')
+
+    await act(async () => {
+      vi.advanceTimersByTime(1600)
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith('/mobile-upload/srv-diagram-999')
   })
 })

@@ -4,11 +4,14 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import EssayQuestion from './EssayQuestion'
 import { ToastProvider } from '@/components/ui/ToastProvider'
+import { createMobileUploadSession } from '@/lib/api'
 
 // Top-level mocks
 vi.mock('@/lib/api', () => ({
   recognizeHandwriting: vi.fn().mockResolvedValue('OCR_TEXT_RESULT'),
   uploadTempImage: vi.fn().mockResolvedValue('http://mock-url.com/img.png'),
+  createMobileUploadSession: vi.fn().mockResolvedValue({ sessionId: 'srv-session-123', uploadType: 'ocr', expiresIn: 600 }),
+  apiFetch: vi.fn().mockResolvedValue({ status: 'waiting' }),
   submitAppeal: vi.fn(),
   reportQuestion: vi.fn()
 }))
@@ -181,6 +184,9 @@ describe('EssayQuestion Component', () => {
     // Clicking camera on desktop opens Mobile QR upload modal
     fireEvent.click(cameraButton)
     expect(screen.getByText(/Chụp bài làm bằng điện thoại/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(createMobileUploadSession).toHaveBeenCalledWith('ocr')
+    })
   })
 
   it('opens InAppCameraModal when clicking camera on mobile device', async () => {
@@ -266,7 +272,7 @@ describe('EssayQuestion Component', () => {
     expect(screen.getByText(/phương pháp tương đương hợp lệ/i)).toBeInTheDocument()
   })
 
-  it('renders diagram upload button and opens diagram QR modal', () => {
+  it('renders diagram upload button and opens diagram QR modal', async () => {
     renderWithToast(
       <EssayQuestion
         questionId={50}
@@ -286,6 +292,9 @@ describe('EssayQuestion Component', () => {
     fireEvent.click(diagramButton)
 
     expect(screen.getByText(/Chụp ảnh hình vẽ bằng điện thoại/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(createMobileUploadSession).toHaveBeenCalledWith('diagram')
+    })
   })
 
   it('renders independent diagram result card in readonly mode', () => {

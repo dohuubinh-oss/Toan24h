@@ -786,6 +786,25 @@ export async function sendFaqChatMessage(message: string): Promise<FaqChatRespon
   throw new Error(res?.error || 'Không nhận được phản hồi từ hệ thống.')
 }
 
+export interface MobileUploadSessionResponse {
+  sessionId: string
+  uploadType: 'ocr' | 'diagram'
+  expiresIn: number
+}
+
+export async function createMobileUploadSession(
+  uploadType: 'ocr' | 'diagram' = 'ocr'
+): Promise<MobileUploadSessionResponse> {
+  const res = await apiFetch('/mobile-upload/sessions', {
+    method: 'POST',
+    body: JSON.stringify({ uploadType }),
+  })
+  if (!res?.sessionId) {
+    throw new Error(res?.error || 'Không thể khởi tạo phiên tải ảnh từ điện thoại.')
+  }
+  return res
+}
+
 
 
 

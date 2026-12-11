@@ -3,14 +3,14 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { X, Smartphone, Loader2, CheckCircle2, RefreshCw, Camera, Clock, AlertTriangle } from 'lucide-react'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, createMobileUploadSession } from '@/lib/api'
 import { useToast } from '@/components/ui/ToastProvider'
 
 interface MobileQrUploadModalProps {
   isOpen: boolean
   onClose: () => void
   onUploadSuccess: (text: string, diagramUrl?: string) => void
-  sessionId: string
+  sessionId?: string
   uploadType?: 'ocr' | 'diagram'
   onSwitchToInAppCamera?: () => void
   onRefreshSession?: () => void
@@ -26,10 +26,12 @@ export default function MobileQrUploadModal({
   onRefreshSession
 }: MobileQrUploadModalProps) {
   const [origin, setOrigin] = useState('')
-  const [activeSessionId, setActiveSessionId] = useState(sessionId)
+  const [activeSessionId, setActiveSessionId] = useState(sessionId || '')
   const [timeLeft, setTimeLeft] = useState(600) // 10 minutes (600s)
   const [isExpired, setIsExpired] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
+  const [isCreatingSession, setIsCreatingSession] = useState(false)
+  const [sessionError, setSessionError] = useState<string | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
   const toast = useToast()
 
@@ -39,20 +41,71 @@ export default function MobileQrUploadModal({
     }
   }, [])
 
-  // Khi modal mở hoặc sessionId bên ngoài đổi, đồng bộ lại state
+  const initServerSession = useCallback(async () => {
+    setIsCreatingSession(true)
+    setSessionError(null)
+    setIsExpired(false)
+    setIsSuccess(false)
+    setIsSyncing(false)
+    try {
+      const data = await createMobileUploadSession(uploadType)
+      setActiveSessionId(data.sessionId)
+      setTimeLeft(data.expiresIn || 600)
+      setIsSyncing(true)
+    } catch (err: any) {
+      setActiveSessionId('')
+      setSessionError(err?.message || 'Không thể khởi tạo mã QR. Vui lòng thử lại.')
+    } finally {
+      setIsCreatingSession(false)
+    }
+  }, [uploadType])
+
+  // Khi modal mở hoặc sessionId bên ngoài đổi, đồng bộ hoặc tạo mới phiên trên backend
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return
+
+    if (sessionId) {
       setActiveSessionId(sessionId)
       setTimeLeft(600)
       setIsExpired(false)
       setIsSuccess(false)
+      setSessionError(null)
+      setIsCreatingSession(false)
       setIsSyncing(true)
+      return
     }
-  }, [isOpen, sessionId])
+
+    let cancelled = false
+    setIsCreatingSession(true)
+    setSessionError(null)
+    setActiveSessionId('')
+    setIsExpired(false)
+    setIsSuccess(false)
+    setIsSyncing(false)
+
+    createMobileUploadSession(uploadType)
+      .then((data) => {
+        if (cancelled) return
+        setActiveSessionId(data.sessionId)
+        setTimeLeft(data.expiresIn || 600)
+        setIsSyncing(true)
+      })
+      .catch((err: any) => {
+        if (cancelled) return
+        setSessionError(err?.message || 'Không thể khởi tạo mã QR. Vui lòng thử lại.')
+      })
+      .finally(() => {
+        if (!cancelled) setIsCreatingSession(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, sessionId, uploadType])
 
   // Đếm ngược 10 phút (TTL)
   useEffect(() => {
-    if (!isOpen || isExpired || isSuccess) return
+    if (!isOpen || !activeSessionId || isExpired || isSuccess || isCreatingSession) return
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
@@ -66,21 +119,20 @@ export default function MobileQrUploadModal({
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [isOpen, isExpired, isSuccess])
+  }, [isOpen, activeSessionId, isExpired, isSuccess, isCreatingSession])
 
   // Hàm tạo mới phiên QR
-  const handleRegenerateQr = useCallback(() => {
+  const handleRegenerateQr = useCallback(async () => {
     if (onRefreshSession) {
       onRefreshSession()
-    } else {
-      const newSession = 'sess_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now()
-      setActiveSessionId(newSession)
+      setTimeLeft(600)
+      setIsExpired(false)
+      setIsSuccess(false)
+      setIsSyncing(true)
+      return
     }
-    setTimeLeft(600)
-    setIsExpired(false)
-    setIsSuccess(false)
-    setIsSyncing(true)
-  }, [onRefreshSession])
+    await initServerSession()
+  }, [onRefreshSession, initServerSession])
 
   // Polling trạng thái từ backend
   useEffect(() => {
@@ -183,6 +235,23 @@ export default function MobileQrUploadModal({
               <CheckCircle2 className="w-16 h-16 animate-in zoom-in-75 duration-300" />
               <span className="font-bold text-base">Đã nhận diện thành công!</span>
             </div>
+          ) : sessionError ? (
+            <div className="flex flex-col items-center gap-3 text-slate-600 p-4 animate-in zoom-in-95 duration-200">
+              <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
+                <AlertTriangle size={24} />
+              </div>
+              <p className="text-xs font-semibold text-rose-600 max-w-[220px]">
+                {sessionError}
+              </p>
+              <button
+                type="button"
+                onClick={initServerSession}
+                className="mt-1 px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-primary/25 hover:bg-primary/90 transition-all cursor-pointer"
+              >
+                <RefreshCw size={13} />
+                <span>Thử lại</span>
+              </button>
+            </div>
           ) : isExpired ? (
             <div className="flex flex-col items-center gap-3 text-slate-600 p-4 animate-in zoom-in-95 duration-200">
               <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
@@ -200,7 +269,7 @@ export default function MobileQrUploadModal({
                 <span>Tạo mã QR mới</span>
               </button>
             </div>
-          ) : uploadUrl ? (
+          ) : uploadUrl && !isCreatingSession ? (
             <QRCodeSVG 
               value={uploadUrl} 
               size={210} 

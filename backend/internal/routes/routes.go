@@ -125,9 +125,8 @@ func SetupRouter() *gin.Engine {
 		v1.GET("/lectures/grade/:grade", lectureHandler.GetLecturesByGrade)
 		v1.GET("/lectures/:id", lectureHandler.GetLectureByID)
 
-		// Mobile QR Upload & Sync
-		v1.POST("/mobile-upload/:sessionId", mobileUploadHandler.UploadFromMobile)
-		v1.GET("/mobile-upload/:sessionId", mobileUploadHandler.CheckUploadStatus)
+		// Mobile QR Upload (điện thoại quét QR tải ảnh lên cho phiên đã tạo sẵn, giới hạn theo IP)
+		v1.POST("/mobile-upload/:sessionId", middleware.RateLimiter(10, time.Minute, "mobile-upload-ip"), mobileUploadHandler.UploadFromMobile)
 
 		// FAQ RAG Chat
 		v1.POST("/chat/faq", faqChatHandler.HandleChatFAQ)
@@ -158,6 +157,10 @@ func SetupRouter() *gin.Engine {
 			users.POST("/me/avatar", userHandler.UploadAvatar)
 		}
 
+		// Mobile QR Upload Session Management (chỉ người dùng đã đăng nhập mới được tạo & poll)
+		protected.POST("/mobile-upload/sessions", middleware.RateLimiter(20, time.Minute, "mobile-upload-session"), mobileUploadHandler.CreateUploadSession)
+		protected.GET("/mobile-upload/:sessionId", mobileUploadHandler.CheckUploadStatus)
+
 		// Upload Temp Image (requires authenticated user) with rate limit (20 req/min)
 		protected.POST("/uploads/temp", middleware.RateLimiter(20, time.Minute, "upload-temp"), handlers.UploadTempImage)
 
@@ -168,7 +171,7 @@ func SetupRouter() *gin.Engine {
 		protected.GET("/notifications", handlers.GetMyNotifications)
 		protected.POST("/notifications/:id/read", handlers.MarkNotificationRead)
 		protected.DELETE("/notifications", handlers.DeleteAllNotifications)
-		protected.POST("/notifications/cheat", handlers.CreateCheatNotification)
+		protected.POST("/notifications/cheat", middleware.RateLimiter(20, time.Minute, "cheat-notify"), handlers.CreateCheatNotification)
 
 		payments := protected.Group("/payments")
 		{

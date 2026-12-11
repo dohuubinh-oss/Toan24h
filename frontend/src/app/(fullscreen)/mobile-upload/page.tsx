@@ -78,6 +78,9 @@ async function compressImage(file: File, maxDim = 1600, quality = 0.8): Promise<
 function MobileUploadContent() {
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session')
+  const uploadType = searchParams.get('type') === 'diagram' ? 'diagram' : 'ocr'
+  const isDiagramMode = uploadType === 'diagram'
+  const maxPages = isDiagramMode ? 1 : 5
 
   const [pages, setPages] = useState<CapturedPage[]>([])
   const [isCompressing, setIsCompressing] = useState(false)
@@ -90,8 +93,12 @@ function MobileUploadContent() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (pages.length >= 5) {
-      setErrorMsg('Tối đa mỗi lượt bạn có thể chụp 5 trang bài làm.')
+    if (pages.length >= maxPages) {
+      setErrorMsg(
+        isDiagramMode
+          ? 'Chỉ được tải lên tối đa 1 ảnh hình vẽ cho mỗi lượt.'
+          : 'Tối đa mỗi lượt bạn có thể chụp 5 trang bài làm.'
+      )
       return
     }
 
@@ -149,7 +156,7 @@ function MobileUploadContent() {
       })
 
       const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.toan6789.vn/api/v1'
-      const response = await fetch(`${API_URL}/mobile-upload/${sessionId}`, {
+      const response = await fetch(`${API_URL}/mobile-upload/${sessionId}?type=${uploadType}`, {
         method: 'POST',
         body: formData,
       })
@@ -203,7 +210,9 @@ function MobileUploadContent() {
           </div>
           <h2 className="text-2xl font-black text-slate-800 mb-2">Gửi thành công!</h2>
           <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-            Đã đồng bộ {submittedPagesCount} trang lời giải viết tay vào bài thi trên máy tính của bạn.
+            {isDiagramMode
+              ? 'Đã đồng bộ ảnh hình vẽ vào bài thi trên máy tính của bạn.'
+              : `Đã đồng bộ ${submittedPagesCount} trang lời giải viết tay vào bài thi trên máy tính của bạn.`}
           </p>
           <Button
             variant="secondary"
@@ -229,9 +238,9 @@ function MobileUploadContent() {
             </div>
             <h1 className="font-bold text-slate-800 text-base">Toán 24h - Nộp bài tự luận</h1>
           </div>
-          {pages.length > 0 && (
+          {pages.length > 0 && !isDiagramMode && (
             <span className="text-xs font-bold px-2.5 py-1 bg-primary/10 text-primary rounded-full">
-              {pages.length}/5 trang
+              {pages.length}/{maxPages} trang
             </span>
           )}
         </div>
@@ -241,9 +250,13 @@ function MobileUploadContent() {
       <main className="flex-1 max-w-md w-full mx-auto p-5 flex flex-col justify-center">
         <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-6">
           <div className="text-center space-y-1">
-            <h2 className="text-xl font-bold text-slate-800">Chụp bài làm viết tay</h2>
+            <h2 className="text-xl font-bold text-slate-800">
+              {isDiagramMode ? 'Chụp ảnh hình vẽ' : 'Chụp bài làm viết tay'}
+            </h2>
             <p className="text-xs text-slate-500">
-              Chụp ảnh rõ nét, ngay ngắn. Tự động nén và hỗ trợ chụp nhiều trang liên tiếp.
+              {isDiagramMode
+                ? 'Chụp ảnh hình vẽ rõ nét để đính kèm vào bài làm của bạn.'
+                : 'Chụp ảnh rõ nét, ngay ngắn. Tự động nén và hỗ trợ chụp nhiều trang liên tiếp.'}
             </p>
           </div>
 
@@ -255,7 +268,7 @@ function MobileUploadContent() {
             capture="environment"
             className="hidden"
             onChange={handleFileChange}
-            disabled={isCompressing || isUploading || pages.length >= 5}
+            disabled={isCompressing || isUploading || pages.length >= maxPages}
           />
 
           {/* Multi-page List / Camera Trigger */}
@@ -289,7 +302,7 @@ function MobileUploadContent() {
                   ))}
                 </div>
 
-                {pages.length < 5 && (
+                {pages.length < maxPages && (
                   <button
                     type="button"
                     onClick={() => document.getElementById('mobile-camera-input')?.click()}
