@@ -194,4 +194,38 @@ describe('ExamTakePage - Practice vs Exam Mode (/exam/[id]/take)', () => {
     // Should not show cheat warning modal
     expect(screen.queryByText(/Cảnh báo gian lận/i)).not.toBeInTheDocument()
   })
+
+  it('sends level 2 cheat warning at most once even when tab remains hidden past 180s interval', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const params = Promise.resolve({ id: 'exam-real-1' })
+      await act(async () => {
+        render(
+          <Suspense fallback={<div>Loading...</div>}>
+            <ExamTakePage params={params} />
+          </Suspense>
+        )
+      })
+      await waitFor(() => {
+        expect(screen.getByText('Đề Thi Thử Học Kì 1 Toán 9')).toBeInTheDocument()
+      })
+
+      // Leave tab once and return (count = 1)
+      triggerVisibilityChange(true)
+      triggerVisibilityChange(false)
+
+      // Leave tab a second time (count = 2) and keep hidden for 210 seconds
+      triggerVisibilityChange(true)
+      await act(async () => {
+        vi.advanceTimersByTime(210_000)
+      })
+
+      const level2Calls = mockSendCheatWarning.mock.calls.filter(
+        ([examId, level]) => examId === 'exam-real-1' && level === 2
+      )
+      expect(level2Calls).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"log"
 	"sync"
 	"time"
@@ -102,18 +103,25 @@ func PromoteStudentGrades(db *gorm.DB) (int64, error) {
 	return totalPromoted, nil
 }
 
+// RunAnnualGradePromotionJob runs PromoteStudentGrades under a year-scoped distributed Redis lock.
+func RunAnnualGradePromotionJob(ctx context.Context, db *gorm.DB, locker CronLocker, now time.Time) (bool, error) {
+	key := AnnualGradePromotionLockKey(now, VietnamLocation())
+	return RunWithPeriodLock(ctx, locker, key, 48*time.Hour, func() error {
+		_, err := PromoteStudentGrades(db)
+		return err
+	})
+}
+
 // StartAnnualGradePromotionCronJob khởi chạy cronjob tự động lên lớp cho học sinh vào 00:00:00 ngày 25/5 hàng năm
 func StartAnnualGradePromotionCronJob(db *gorm.DB) {
 	if db == nil {
+		log.Println("[CRONJOB ERROR] StartAnnualGradePromotionCronJob skipped: db is nil")
 		return
 	}
 
 	annualGradePromotionOnce.Do(func() {
 		go func() {
-			loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
-			if err != nil {
-				loc = time.FixedZone("ICT", 7*3600)
-			}
+			loc := VietnamLocation()
 
 			for {
 				now := time.Now().In(loc)
@@ -124,11 +132,13 @@ func StartAnnualGradePromotionCronJob(db *gorm.DB) {
 				time.Sleep(waitDuration)
 
 				log.Println("[CRONJOB] Executing annual grade promotion on May 25...")
-				count, err := PromoteStudentGrades(db)
+				executed, err := RunAnnualGradePromotionJob(context.Background(), db, DefaultCronLocker(), time.Now())
 				if err != nil {
 					log.Printf("[CRONJOB ERROR] Failed to promote student grades: %v\n", err)
+				} else if !executed {
+					log.Println("[CRONJOB] Annual grade promotion skipped (already executed by another instance).")
 				} else {
-					log.Printf("[CRONJOB] Annual grade promotion completed. Total students promoted: %d\n", count)
+					log.Println("[CRONJOB] Annual grade promotion completed.")
 				}
 
 				// Sleep 1 ngày để tránh trigger lặp trong cùng một ngày 25/5

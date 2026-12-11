@@ -12,6 +12,79 @@ import (
 
 var DB *gorm.DB
 
+// CoreModels returns all core relational models managed by GORM AutoMigrate.
+func CoreModels() []interface{} {
+	return []interface{}{
+		&models.User{},
+		&models.Lecture{},
+		&models.Question{},
+		&models.Exam{},
+		&models.Submission{},
+		&models.LectureBookmark{},
+		&models.Notification{},
+		&models.AuditLog{},
+		&models.Transaction{},
+		&models.XPTransaction{},
+		&models.Voucher{},
+		&models.VoucherUsage{},
+	}
+}
+
+// MigrateDB runs idempotent schema migrations, vector extension setup, and foreign key guards.
+func MigrateDB(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("database handle is nil")
+	}
+
+	// Safe column migration: rename quick_solve_tips to short_answer if table exists
+	if db.Migrator().HasTable(&models.Question{}) {
+		hasOld := db.Migrator().HasColumn(&models.Question{}, "quick_solve_tips")
+		hasNew := db.Migrator().HasColumn(&models.Question{}, "short_answer")
+		if hasOld && !hasNew {
+			_ = db.Migrator().RenameColumn(&models.Question{}, "quick_solve_tips", "short_answer")
+		} else if hasOld && hasNew {
+			_ = db.Exec("UPDATE questions SET short_answer = quick_solve_tips WHERE (short_answer IS NULL OR short_answer = '') AND quick_solve_tips IS NOT NULL AND quick_solve_tips != ''")
+		}
+	}
+
+	if err := db.AutoMigrate(CoreModels()...); err != nil {
+		return fmt.Errorf("failed to migrate database: %w", err)
+	}
+
+	// Enable pgvector extension and migrate FAQDocument if pgvector is available
+	if extErr := db.Exec("CREATE EXTENSION IF NOT EXISTS vector").Error; extErr == nil {
+		if faqErr := db.AutoMigrate(&models.FAQDocument{}); faqErr != nil {
+			log.Printf("Warning: failed to migrate FAQDocument: %v", faqErr)
+		} else if idxErr := db.Exec("CREATE INDEX IF NOT EXISTS idx_faq_documents_embedding_hnsw ON faq_documents USING hnsw (embedding vector_cosine_ops)").Error; idxErr != nil {
+			log.Printf("Warning: failed to create HNSW index on faq_documents.embedding: %v", idxErr)
+		}
+	} else {
+		log.Printf("Notice: vector extension not enabled or not supported in current postgres instance: %v", extErr)
+	}
+
+	// Đảm bảo ràng buộc khoá ngoại câu hỏi con tự động CASCADE khi xoá câu hỏi cha
+	if db.Dialector != nil && db.Dialector.Name() == "postgres" {
+		if err := db.Exec(`
+			DO $$ 
+			BEGIN 
+				IF EXISTS (
+					SELECT 1 FROM pg_constraint c 
+					WHERE c.conname = 'fk_questions_sub_questions' 
+					AND c.confdeltype != 'c'
+				) THEN
+					ALTER TABLE questions DROP CONSTRAINT fk_questions_sub_questions;
+					ALTER TABLE questions ADD CONSTRAINT fk_questions_sub_questions 
+						FOREIGN KEY (parent_id) REFERENCES questions(id) ON DELETE CASCADE;
+				END IF;
+			END $$;
+		`).Error; err != nil {
+			log.Printf("Warning: failed to ensure fk_questions_sub_questions cascade: %v", err)
+		}
+	}
+
+	return nil
+}
+
 // ConnectDB initializes the PostgreSQL connection via GORM.
 func ConnectDB(dsn string) error {
 	var err error
@@ -22,40 +95,8 @@ func ConnectDB(dsn string) error {
 		return fmt.Errorf("failed to connect database: %w", err)
 	}
 
-	// Safe column migration: rename quick_solve_tips to short_answer if table exists
-	if DB.Migrator().HasTable(&models.Question{}) {
-		hasOld := DB.Migrator().HasColumn(&models.Question{}, "quick_solve_tips")
-		hasNew := DB.Migrator().HasColumn(&models.Question{}, "short_answer")
-		if hasOld && !hasNew {
-			_ = DB.Migrator().RenameColumn(&models.Question{}, "quick_solve_tips", "short_answer")
-		} else if hasOld && hasNew {
-			_ = DB.Exec("UPDATE questions SET short_answer = quick_solve_tips WHERE (short_answer IS NULL OR short_answer = '') AND quick_solve_tips IS NOT NULL AND quick_solve_tips != ''")
-		}
-	}
-
-	err = DB.AutoMigrate(
-		&models.User{},
-		&models.Lecture{},
-		&models.Question{},
-		&models.Exam{},
-		&models.Submission{},
-		&models.LectureBookmark{},
-		&models.Notification{},
-		&models.Transaction{},
-		&models.Voucher{},
-		&models.VoucherUsage{},
-	)
-	if err != nil {
-		return fmt.Errorf("failed to migrate database: %w", err)
-	}
-
-	// Enable pgvector extension and migrate FAQDocument if pgvector is available
-	if extErr := DB.Exec("CREATE EXTENSION IF NOT EXISTS vector").Error; extErr == nil {
-		if faqErr := DB.AutoMigrate(&models.FAQDocument{}); faqErr != nil {
-			log.Printf("Warning: failed to migrate FAQDocument: %v", faqErr)
-		}
-	} else {
-		log.Printf("Notice: vector extension not enabled or not supported in current postgres instance: %v", extErr)
+	if err := MigrateDB(DB); err != nil {
+		return err
 	}
 
 	sqlDB, err := DB.DB()

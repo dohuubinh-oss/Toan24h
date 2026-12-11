@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"log"
 	"time"
 
@@ -31,17 +32,29 @@ func CleanExpiredVouchers(db *gorm.DB) (int64, error) {
 	return result.RowsAffected, nil
 }
 
+// RunVoucherCleanupJob runs CleanExpiredVouchers under a distributed Redis lock.
+func RunVoucherCleanupJob(ctx context.Context, db *gorm.DB, locker CronLocker) (int64, bool, error) {
+	var deleted int64
+	executed, err := RunWithPeriodLock(ctx, locker, VoucherCleanupLockKey(), 10*time.Minute, func() error {
+		count, cleanErr := CleanExpiredVouchers(db)
+		deleted = count
+		return cleanErr
+	})
+	return deleted, executed, err
+}
+
 // StartVoucherCleanupWorker khởi chạy goroutine định kỳ dọn dẹp các voucher hết hạn
 func StartVoucherCleanupWorker(db *gorm.DB, interval time.Duration) {
 	if db == nil {
+		log.Println("[VOUCHER CRON ERROR] StartVoucherCleanupWorker skipped: db is nil")
 		return
 	}
 
 	go func() {
 		log.Printf("[VOUCHER CRON] Worker started with interval %v", interval)
 
-		// Chạy ngay 1 lần khi server khởi động
-		if deleted, err := CleanExpiredVouchers(db); err == nil && deleted > 0 {
+		// Chạy ngay 1 lần khi server khởi động (có Redis lock tránh trùng giữa nhiều instance)
+		if deleted, executed, err := RunVoucherCleanupJob(context.Background(), db, DefaultCronLocker()); err == nil && executed && deleted > 0 {
 			log.Printf("[VOUCHER CRON] Initial cleanup deleted %d expired vouchers", deleted)
 		}
 
@@ -49,9 +62,11 @@ func StartVoucherCleanupWorker(db *gorm.DB, interval time.Duration) {
 		defer ticker.Stop()
 
 		for range ticker.C {
-			deleted, err := CleanExpiredVouchers(db)
+			deleted, executed, err := RunVoucherCleanupJob(context.Background(), db, DefaultCronLocker())
 			if err != nil {
 				log.Printf("[VOUCHER CRON ERROR] Failed to clean expired vouchers: %v", err)
+			} else if !executed {
+				log.Println("[VOUCHER CRON] Periodic cleanup skipped (locked by another instance).")
 			} else if deleted > 0 {
 				log.Printf("[VOUCHER CRON] Deleted %d expired vouchers", deleted)
 			}

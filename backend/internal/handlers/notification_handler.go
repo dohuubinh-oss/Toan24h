@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -93,15 +95,50 @@ func CreateCheatNotification(c *gin.Context) {
 		return
 	}
 
-	if req.Level == 3 && req.ExamID != "" {
-		if examUUID, err := uuid.Parse(req.ExamID); err == nil {
-			config.DB.Model(&models.Submission{}).
-				Where("user_id = ? AND exam_id = ? AND status = ?", userUUID, examUUID, models.StatusInProgress).
-				Updates(map[string]interface{}{
-					"status":      "void",
-					"total_score": 0,
-				})
+	var examUUIDPtr *uuid.UUID
+	if req.ExamID != "" {
+		if parsed, parseErr := uuid.Parse(req.ExamID); parseErr == nil {
+			examUUIDPtr = &parsed
 		}
+	}
+
+	if services.HasCheatRedis() {
+		allowed, dedupErr := services.TryAcquireCheatDedup(c.Request.Context(), userUUID, examUUIDPtr, req.Level, 5*time.Minute)
+		if dedupErr == nil && !allowed {
+			c.JSON(http.StatusOK, gin.H{"status": "deduplicated"})
+			return
+		}
+
+		if req.Level == 3 && examUUIDPtr != nil {
+			_ = services.MarkExamVoidInRedis(c.Request.Context(), userUUID, *examUUIDPtr)
+		}
+
+		evt := services.CheatEvent{
+			UserID:    userUUID,
+			ExamID:    examUUIDPtr,
+			Level:     req.Level,
+			Title:     title,
+			Message:   message,
+			CreatedAt: time.Now(),
+		}
+		if qErr := services.QueueCheatEvent(c.Request.Context(), evt); qErr == nil {
+			c.JSON(http.StatusOK, gin.H{"status": "queued"})
+			return
+		}
+	}
+
+	if config.DB == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Database unavailable"})
+		return
+	}
+
+	if req.Level == 3 && examUUIDPtr != nil {
+		config.DB.Model(&models.Submission{}).
+			Where("user_id = ? AND exam_id = ? AND status = ?", userUUID, *examUUIDPtr, models.StatusInProgress).
+			Updates(map[string]interface{}{
+				"status":      "void",
+				"total_score": 0,
+			})
 	}
 
 	notification := models.Notification{
@@ -116,6 +153,18 @@ func CreateCheatNotification(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create notification"})
 		return
 	}
+
+	metaBytes, _ := json.Marshal(map[string]interface{}{
+		"title":   title,
+		"message": message,
+	})
+	_ = config.DB.Create(&models.AuditLog{
+		UserID:    userUUID,
+		ExamID:    examUUIDPtr,
+		EventType: fmt.Sprintf("cheat_level_%d", req.Level),
+		Level:     req.Level,
+		MetaData:  string(metaBytes),
+	}).Error
 
 	var user models.User
 	if err := config.DB.First(&user, "id = ?", userUUID).Error; err == nil {

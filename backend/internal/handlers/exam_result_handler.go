@@ -50,6 +50,11 @@ func SubmitExam(c *gin.Context) {
 		return
 	}
 
+	if services.IsExamVoidInRedis(c.Request.Context(), studentID, examID) {
+		c.JSON(http.StatusForbidden, gin.H{"status": "error", "message": "Bài thi đã bị hủy do vi phạm quy chế thi"})
+		return
+	}
+
 	var exam models.Exam
 	if err := config.DB.First(&exam, "id = ?", examID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"status": "error", "message": "Exam not found"})

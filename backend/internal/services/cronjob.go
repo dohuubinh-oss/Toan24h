@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/modeptrai/exam-model-backend/internal/cache"
-	"github.com/modeptrai/exam-model-backend/internal/config"
 	"github.com/modeptrai/exam-model-backend/internal/models"
 	"gorm.io/gorm"
 )
@@ -38,9 +37,31 @@ func ResetWeeklyXP(db *gorm.DB) error {
 	return err
 }
 
-// StartCronJobs khởi động các tác vụ nền định kỳ
-func StartCronJobs() {
-	// 1. Dọn dẹp ảnh tạm
+// RunWeeklyXPResetJob runs ResetWeeklyXP under a per-ISO-week distributed Redis lock.
+func RunWeeklyXPResetJob(ctx context.Context, db *gorm.DB, locker CronLocker, now time.Time) (bool, error) {
+	key := WeeklyXPResetLockKey(now, VietnamLocation())
+	return RunWithPeriodLock(ctx, locker, key, 48*time.Hour, func() error {
+		return ResetWeeklyXP(db)
+	})
+}
+
+// RunSubmissionsCleanupJob runs CleanupOldSubmissionsAndDiagrams under a distributed Redis lock.
+func RunSubmissionsCleanupJob(ctx context.Context, db *gorm.DB, locker CronLocker, baseDir string, retentionMonths int, now time.Time) (bool, error) {
+	key := SubmissionsCleanupLockKey(now, VietnamLocation())
+	return RunWithPeriodLock(ctx, locker, key, 6*time.Hour, func() error {
+		_, _, err := CleanupOldSubmissionsAndDiagrams(db, baseDir, retentionMonths)
+		return err
+	})
+}
+
+// StartCronJobs khởi động các tác vụ nền định kỳ sau khi DB và Redis đã sẵn sàng.
+func StartCronJobs(db *gorm.DB) {
+	if db == nil {
+		log.Println("[CRONJOB ERROR] StartCronJobs skipped: db is nil")
+		return
+	}
+
+	// 1. Dọn dẹp ảnh tạm (giữ nguyên chu kỳ 1 tuần 1 lần)
 	go func() {
 		ticker := time.NewTicker(7 * 24 * time.Hour)
 		defer ticker.Stop()
@@ -54,10 +75,7 @@ func StartCronJobs() {
 
 	// 2. Reset Weekly XP vào mỗi 00:00 Thứ Hai (GMT+7)
 	go func() {
-		loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
-		if err != nil {
-			loc = time.FixedZone("ICT", 7*3600)
-		}
+		loc := VietnamLocation()
 
 		for {
 			now := time.Now().In(loc)
@@ -68,8 +86,11 @@ func StartCronJobs() {
 			time.Sleep(durationUntilReset)
 
 			log.Println("Cronjob info: Resetting weekly XP for all users...")
-			if err := ResetWeeklyXP(config.DB); err != nil {
+			executed, err := RunWeeklyXPResetJob(context.Background(), db, DefaultCronLocker(), time.Now())
+			if err != nil {
 				log.Printf("Cronjob error: Failed to reset weekly XP: %v\n", err)
+			} else if !executed {
+				log.Println("Cronjob info: Weekly XP reset skipped (already executed by another instance).")
 			} else {
 				log.Println("Cronjob info: Successfully reset weekly XP for all students.")
 			}
@@ -86,14 +107,17 @@ func StartCronJobs() {
 
 		for {
 			<-ticker.C
-			if config.DB != nil {
-				CleanupOldSubmissionsAndDiagrams(config.DB, ".", 15)
+			executed, err := RunSubmissionsCleanupJob(context.Background(), db, DefaultCronLocker(), ".", 15, time.Now())
+			if err != nil {
+				log.Printf("Cronjob error: Failed to clean old submissions/diagrams: %v\n", err)
+			} else if !executed {
+				log.Println("Cronjob info: Old submissions/diagrams cleanup skipped (locked by another instance).")
 			}
 		}
 	}()
 
 	// 4. Tự động thăng hạng lên lớp cho học sinh vào 00:00:00 ngày 25/5 hàng năm (GMT+7)
-	StartAnnualGradePromotionCronJob(config.DB)
+	StartAnnualGradePromotionCronJob(db)
 }
 
 // MoveDiagramTempToPermanent moves a diagram image from uploads/temp/ to uploads/diagrams/{submissionID}_{questionID}.{ext}

@@ -149,26 +149,35 @@ export default function ExamTakePage({ params }: { params: Promise<{ id: string 
     fetchExamData()
   }, [id, toast])
 
+  const totalAwayTimeRef = React.useRef(0);
+  const leaveStartTimeRef = React.useRef<number | null>(null);
+  const checkIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
+  const cheatCountRef = React.useRef(0);
+  const sentCheatLevelsRef = React.useRef<Set<number>>(new Set());
+
+  const triggerCheatWarningOnce = React.useCallback((level: 2 | 3) => {
+    if (sentCheatLevelsRef.current.has(level)) return false;
+    sentCheatLevelsRef.current.add(level);
+    import('@/lib/api').then(mod => mod.sendCheatWarning(id, level));
+    return true;
+  }, [id]);
+
   // Kiểm tra cảnh báo gian lận sau khi khôi phục state từ sessionStorage (chỉ áp dụng cho exam thi thử)
   useEffect(() => {
     if (!exam || !isRestored) return
     if (exam.cate === 'practice') return
 
     if (cheatCount >= 3 || totalAwayTimeRef.current > 300000) {
-      import('@/lib/api').then(mod => mod.sendCheatWarning(id, 3))
-      toast.error("Bài làm đã bị thu hồi và HỦY KẾT QUẢ do vi phạm quy chế thi. (Đã gửi cảnh báo qua Telegram đã liên kết)")
-      sessionStorage.removeItem(`exam_state_${id}`)
-      sessionStorage.removeItem(`exam_end_time_${id}`)
-      router.back()
+      if (triggerCheatWarningOnce(3)) {
+        toast.error("Bài làm đã bị thu hồi và HỦY KẾT QUẢ do vi phạm quy chế thi. (Đã gửi cảnh báo qua Telegram đã liên kết)")
+        sessionStorage.removeItem(`exam_state_${id}`)
+        sessionStorage.removeItem(`exam_end_time_${id}`)
+        router.back()
+      }
     } else if (cheatCount > 0) {
       setShowCheatModal(true)
     }
-  }, [exam, isRestored, cheatCount, id, router, toast])
-
-  const totalAwayTimeRef = React.useRef(0);
-  const leaveStartTimeRef = React.useRef<number | null>(null);
-  const checkIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
-  const cheatCountRef = React.useRef(0);
+  }, [exam, isRestored, cheatCount, id, router, toast, triggerCheatWarningOnce])
 
   useEffect(() => {
     cheatCountRef.current = cheatCount;
@@ -182,19 +191,22 @@ export default function ExamTakePage({ params }: { params: Promise<{ id: string 
     const enforceCheatPenalty = (count: number, totalTime: number) => {
       // Mức 3: Lần 3 hoặc tổng thời gian > 5 phút (300s = 300000ms)
       if (count >= 3 || totalTime > 300000) {
-        if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
-        import('@/lib/api').then(mod => mod.sendCheatWarning(id, 3));
-        toast.error("Bài làm đã bị thu hồi và HỦY KẾT QUẢ do vi phạm quy chế thi. (Đã gửi cảnh báo qua Telegram đã liên kết)");
-        
-        sessionStorage.removeItem(`exam_state_${id}`);
-        sessionStorage.removeItem(`exam_end_time_${id}`);
-        router.back();
+        if (checkIntervalRef.current) {
+          clearInterval(checkIntervalRef.current);
+          checkIntervalRef.current = null;
+        }
+        if (triggerCheatWarningOnce(3)) {
+          toast.error("Bài làm đã bị thu hồi và HỦY KẾT QUẢ do vi phạm quy chế thi. (Đã gửi cảnh báo qua Telegram đã liên kết)");
+          sessionStorage.removeItem(`exam_state_${id}`);
+          sessionStorage.removeItem(`exam_end_time_${id}`);
+          router.back();
+        }
         return true; // was handled
       }
       
       // Mức 2: Lần 2 hoặc tổng thời gian > 1 phút (60s)
       if (count === 2 || totalTime > 60000) {
-        import('@/lib/api').then(mod => mod.sendCheatWarning(id, 2));
+        triggerCheatWarningOnce(2);
         setShowCheatModal(true);
         return false;
       }
@@ -215,13 +227,18 @@ export default function ExamTakePage({ params }: { params: Promise<{ id: string 
         cheatCountRef.current = nextCount;
         setCheatCount(nextCount);
         
+        if (checkIntervalRef.current) {
+          clearInterval(checkIntervalRef.current);
+          checkIntervalRef.current = null;
+        }
+
         // Bắt đầu interval kiểm tra nếu học sinh không quay lại
         checkIntervalRef.current = setInterval(() => {
           if (leaveStartTimeRef.current) {
             const currentAway = Date.now() - leaveStartTimeRef.current;
             const currentTotal = totalAwayTimeRef.current + currentAway;
-            if (currentTotal > 180000) {
-              enforceCheatPenalty(nextCount, currentTotal);
+            if (currentTotal > 300000 || currentTotal > 60000) {
+              enforceCheatPenalty(cheatCountRef.current, currentTotal);
             }
           }
         }, 1000);
@@ -255,10 +272,13 @@ export default function ExamTakePage({ params }: { params: Promise<{ id: string 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
+      if (checkIntervalRef.current) {
+        clearInterval(checkIntervalRef.current);
+        checkIntervalRef.current = null;
+      }
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [exam, id, router, toast, cheatCount, answers]);
+  }, [exam, id, router, toast, triggerCheatWarningOnce]);
 
   const isSubmittingRef = React.useRef(false)
   const handleSubmitRef = React.useRef<() => void>(() => {})
