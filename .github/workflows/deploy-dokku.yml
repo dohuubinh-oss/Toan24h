@@ -6,8 +6,17 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: deploy-dokku-main
+  cancel-in-progress: false
+
 jobs:
+  quality-gate:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    name: Deploy Backend & Frontend to Dokku
+    needs: quality-gate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -38,4 +47,3 @@ jobs:
           ssh_private_key: ${{ secrets.VPS_SSH_KEY }}
           git_push_flags: '--force'
           branch: 'deploy-frontend:main'
-

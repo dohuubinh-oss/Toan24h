@@ -8,6 +8,7 @@ out/
 build/
 dist/
 .env*
+frontend/AGENTS.md
 
 # Go
 bin/
@@ -18,6 +19,8 @@ bin/
 *.dylib
 *.db
 *.bak
+*.dump
+.backups/
 backend/backend
 backend/server
 backend/api

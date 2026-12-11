@@ -9,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"github.com/modeptrai/exam-model-backend/internal/config"
@@ -17,18 +16,16 @@ import (
 	"github.com/modeptrai/exam-model-backend/internal/models"
 )
 
-func setupTestDB() *gorm.DB {
-	dsn := "host=localhost user=admin password=secretpassword dbname=toan24h_test port=5432 sslmode=disable TimeZone=Asia/Ho_Chi_Minh"
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		panic("failed to connect test database")
+func setupTestDB(t *testing.T) *gorm.DB {
+	db := openIsolatedOrLocalHandlerTestDB(t)
+	if db == nil {
+		return nil
 	}
 
 	// Clean up previous test data
 	db.Exec("DROP TABLE IF EXISTS questions CASCADE")
 
-	err = db.AutoMigrate(&models.Question{})
-	if err != nil {
+	if err := db.AutoMigrate(&models.Question{}); err != nil {
 		panic("failed to migrate database: " + err.Error())
 	}
 	// Helper function to create valid jsonb
@@ -120,7 +117,9 @@ func setupTestDB() *gorm.DB {
 }
 
 func TestGetQuestionsFilter(t *testing.T) {
-	setupTestDB()
+	if setupTestDB(t) == nil {
+		return
+	}
 
 	gin.SetMode(gin.TestMode)
 

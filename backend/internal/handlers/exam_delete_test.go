@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"github.com/modeptrai/exam-model-backend/internal/config"
@@ -21,10 +20,8 @@ import (
 
 func setupDeleteExamTestEnv(t *testing.T) (*gin.Engine, *gorm.DB) {
 	gin.SetMode(gin.TestMode)
-	dsn := "host=localhost user=admin password=secretpassword dbname=toan24h_test port=5432 sslmode=disable TimeZone=Asia/Ho_Chi_Minh"
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Skipf("Skipping integration test: test Postgres DB not reachable (%v)", err)
+	db := openIsolatedOrLocalHandlerTestDB(t)
+	if db == nil {
 		return nil, nil
 	}
 

@@ -1,0 +1,77 @@
+name: CI Quality Gate
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+      - 'fix/**'
+      - 'refactor/**'
+  pull_request:
+    branches:
+      - main
+  workflow_call:
+
+jobs:
+  backend-quality:
+    name: Backend Go Quality Gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Download Go modules
+        run: go mod download
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run Go tests
+        run: go test -count=1 ./...
+
+      - name: Build API binary
+        run: CGO_ENABLED=0 GOOS=linux go build -o /tmp/api-server ./cmd/api
+
+  frontend-quality:
+    name: Frontend Next.js Quality Gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest unit tests
+        run: npm run test:run
+
+      - name: Build Next.js application
+        env:
+          NEXT_PUBLIC_API_URL: https://api.toan6789.vn/api/v1
+          NEXT_PUBLIC_TELEGRAM_BOT_USERNAME: toan6789_bot
+          JWT_SECRET: ci-build-placeholder-jwt-secret-32chars
+        run: npm run build

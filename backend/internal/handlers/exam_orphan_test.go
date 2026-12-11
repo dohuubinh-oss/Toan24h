@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
 	"github.com/modeptrai/exam-model-backend/internal/config"
@@ -21,10 +20,9 @@ import (
 
 func setupOrphanTestEnv(t *testing.T) (*gin.Engine, *gorm.DB) {
 	gin.SetMode(gin.TestMode)
-	dsn := "host=localhost user=admin password=secretpassword dbname=toan24h_test port=5432 sslmode=disable TimeZone=Asia/Ho_Chi_Minh"
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Fatalf("Failed to connect to test db: %v", err)
+	db := openIsolatedOrLocalHandlerTestDB(t)
+	if db == nil {
+		return nil, nil
 	}
 
 	config.DB = db
@@ -45,6 +43,9 @@ func setupOrphanTestEnv(t *testing.T) (*gin.Engine, *gorm.DB) {
 
 func TestCheckOrphanQuestions(t *testing.T) {
 	r, db := setupOrphanTestEnv(t)
+	if db == nil {
+		return
+	}
 
 	// Create 3 questions
 	q1 := models.Question{ID: uuid.New(), BookName: "Câu 1", Content: "Nội dung câu 1", TypeQuestion: "single", Type: "Trắc nghiệm", SolutionGuide: "HD1", Tags: "[]", Options: "[]"}
@@ -110,6 +111,9 @@ func TestCheckOrphanQuestions(t *testing.T) {
 
 func TestUpdateExam_WithDeleteOrphans(t *testing.T) {
 	r, db := setupOrphanTestEnv(t)
+	if db == nil {
+		return
+	}
 
 	// Create 2 questions
 	q1 := models.Question{ID: uuid.New(), BookName: "Câu 1", Content: "Nội dung câu 1", TypeQuestion: "single", Type: "Trắc nghiệm", SolutionGuide: "HD1", Tags: "[]", Options: "[]"}
