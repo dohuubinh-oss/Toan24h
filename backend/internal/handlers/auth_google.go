@@ -234,7 +234,7 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 	_ = services.SetActiveSession(c.Request.Context(), h.db, user.ID, sessionID)
 
 	// Generate access & refresh tokens
-	accessToken, err := utils.GenerateAccessToken(user.ID, user.Role, user.Grade, sessionID)
+	accessToken, err := utils.GenerateAccessTokenWithVIPExpiry(user.ID, user.Role, user.Grade, sessionID, formatExpiresAt(user.ExpiresAt))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo mã truy cập access token"})
 		return

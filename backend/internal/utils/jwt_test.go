@@ -78,4 +78,24 @@ func TestJWTGenerationAndValidation(t *testing.T) {
 	if err == nil {
 		t.Fatalf("Expected error for invalid token, got nil")
 	}
+
+	// 8. Test Access Token with VIP expiry claim
+	vipExpiry := "2027-01-15T12:00:00Z"
+	vipToken, err := utils.GenerateAccessTokenWithVIPExpiry(userID, role, grade, "sess-123", vipExpiry)
+	if err != nil {
+		t.Fatalf("Failed to generate VIP access token: %v", err)
+	}
+	vipClaims, err := utils.ValidateAccessToken(vipToken)
+	if err != nil {
+		t.Fatalf("Failed to validate VIP access token: %v", err)
+	}
+	if vipClaims.VipExpiresAt != vipExpiry {
+		t.Errorf("Expected VipExpiresAt %q, got %q", vipExpiry, vipClaims.VipExpiresAt)
+	}
+	if vipClaims.Grade != grade {
+		t.Errorf("Expected Grade %q, got %q", grade, vipClaims.Grade)
+	}
+	if vipClaims.SessionID != "sess-123" {
+		t.Errorf("Expected SessionID %q, got %q", "sess-123", vipClaims.SessionID)
+	}
 }

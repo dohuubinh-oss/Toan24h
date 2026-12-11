@@ -7,8 +7,10 @@ import { getExams, getMyExamResults } from '@/lib/api';
 import LectureAntiCheatTracker from '@/components/lecture/LectureAntiCheatTracker';
 import { calculateLectureProgression } from '@/lib/lectureProgression';
 import { GradeLectureList } from '@/components/lectures/GradeLectureList';
-import { GradeRestrictionModal } from '@/components/lectures/GradeRestrictionModal';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getVerifiedServerSession } from '@/lib/serverAuth';
+import { getStudentGradeRedirect } from '@/lib/routeGuard';
 
 export async function generateMetadata({
   params,
@@ -40,39 +42,16 @@ export default async function GradeLecturesPage({
   const returnUrl = resolvedSearchParams?.returnUrl as string | undefined;
   const examId = resolvedSearchParams?.examId as string | undefined;
 
-  // Kiểm tra quyền hạn khối lớp theo gói học (Bảo vệ bản quyền gói học & chống share tài khoản)
+  // Kiểm tra quyền hạn khối lớp theo phiên JWT đã xác thực -> redirect thẳng về đúng lớp
   const cookieStore = await cookies();
-  const userGradeCookie = cookieStore.get('userGrade');
-  const userRoleCookie = cookieStore.get('userRole');
-
-  // Nếu là học sinh và truy cập ngoài khối lớp đăng ký -> hiển thị thông báo bản quyền thân thiện
-  if (
-    userRoleCookie?.value === 'student' &&
-    userGradeCookie &&
-    userGradeCookie.value !== grade &&
-    userGradeCookie.value !== ''
-  ) {
-    return (
-      <div className="space-y-6">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/student" className="hover:text-primary transition-colors min-h-[44px] flex items-center">
-            Dashboard
-          </Link>
-          <ChevronRight className="w-3 h-3 text-slate-400" aria-hidden="true" />
-          <span className="text-primary font-bold min-h-[44px] flex items-center" aria-current="page">
-            Bài giảng Khối {grade}
-          </span>
-        </nav>
-        <GradeRestrictionModal
-          userGrade={userGradeCookie.value}
-          attemptedGrade={grade}
-        />
-      </div>
-    );
+  const session = getVerifiedServerSession(cookieStore);
+  const gradeRedirect = getStudentGradeRedirect('lectures', grade, session);
+  if (gradeRedirect) {
+    redirect(gradeRedirect);
   }
 
   const token = cookieStore.get('accessToken')?.value;
-  const userRole = userRoleCookie?.value;
+  const userRole = session?.role;
   const isStaff = userRole === 'teacher' || userRole === 'admin';
 
   const [allLecturesResult, examsData, resultsData] = await Promise.all([

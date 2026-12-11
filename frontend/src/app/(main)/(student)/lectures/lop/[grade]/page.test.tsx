@@ -1,9 +1,33 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import crypto from 'node:crypto'
 import GradeLecturesPage from './page'
 import * as lectureApi from '@/lib/lectureApi'
 import * as api from '@/lib/api'
 import { cookies } from 'next/headers'
+import * as navigation from 'next/navigation'
+
+function signTestJwt(payload: Record<string, any>): string {
+  const secret = process.env.JWT_SECRET || 'toan6789_secure_jwt_secret_key_default'
+  const enc = (v: unknown) =>
+    Buffer.from(JSON.stringify(v)).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+  const h = enc({ alg: 'HS256', typ: 'JWT' })
+  const p = enc(payload)
+  const sig = Buffer.from(crypto.createHmac('sha256', secret).update(`${h}.${p}`).digest())
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+  return `${h}.${p}.${sig}`
+}
+
+const tokenGrade6 = signTestJwt({
+  userId: 'stu-6',
+  role: 'student',
+  grade: '6',
+  tokenType: 'access',
+  exp: Math.floor(Date.now() / 1000) + 3600,
+})
 
 // Mock next/headers
 vi.mock('next/headers', () => ({
@@ -48,7 +72,7 @@ describe('GradeLecturesPage (/lectures/lop/[grade])', () => {
       get: vi.fn().mockImplementation((name: string) => {
         if (name === 'userRole') return { value: 'student' }
         if (name === 'userGrade') return { value: '6' }
-        if (name === 'accessToken') return { value: 'mock-token' }
+        if (name === 'accessToken') return { value: tokenGrade6 }
         return undefined
       }),
     } as any)
@@ -81,7 +105,7 @@ describe('GradeLecturesPage (/lectures/lop/[grade])', () => {
 
     render(pageJSX)
 
-    expect(lectureApi.getLecturesByGrade).toHaveBeenCalledWith('6', 1, 100, 'mock-token')
+    expect(lectureApi.getLecturesByGrade).toHaveBeenCalledWith('6', 1, 100, tokenGrade6)
     expect(screen.getByText('Danh sách Bài giảng Toán Lớp 6')).toBeInTheDocument()
     expect(screen.getAllByTestId('lecture-item')).toHaveLength(6)
     expect(screen.getByTestId('grade-lecture-list')).toHaveAttribute('data-total-all', '12')
@@ -100,5 +124,14 @@ describe('GradeLecturesPage (/lectures/lop/[grade])', () => {
     expect(screen.getAllByTestId('lecture-item')).toHaveLength(6)
     expect(screen.getByText('Bài 7: Nội dung toán 7')).toBeInTheDocument()
     expect(screen.getByText('Bài 12: Nội dung toán 12')).toBeInTheDocument()
+  })
+
+  it('redirects student straight to their verified JWT grade when accessing another grade', async () => {
+    await GradeLecturesPage({
+      params: Promise.resolve({ grade: '9' }),
+      searchParams: Promise.resolve({}),
+    })
+
+    expect(navigation.redirect).toHaveBeenCalledWith('/lectures/lop/6')
   })
 })

@@ -1,21 +1,18 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
+import { getVerifiedServerSession } from '@/lib/serverAuth';
+import { resolveSectionRootRedirect } from '@/lib/routeGuard';
 
 export default async function LecturesRedirectPage() {
   const cookieStore = await cookies();
-  const userRoleCookie = cookieStore.get('userRole')?.value;
-  const userGradeCookie = cookieStore.get('userGrade')?.value;
+  const session = getVerifiedServerSession(cookieStore);
 
-  if (userRoleCookie === 'admin' || userRoleCookie === 'teacher') {
-    redirect('/dashboard/lectures');
+  const target = resolveSectionRootRedirect('lectures', session);
+  if (target) {
+    redirect(target);
   }
 
-  // Nếu người dùng đã có lớp, redirect thẳng tới trang bài giảng của lớp đó
-  if (userGradeCookie && userGradeCookie.trim() !== '') {
-    redirect(`/lectures/lop/${userGradeCookie}`);
-  }
-
-  // Nếu chưa có lớp, không redirect. 
+  // Nếu chưa có lớp, không redirect.
   // Modal chọn lớp từ layout.tsx sẽ hiện lên che toàn bộ trang.
   return (
     <div className="flex h-full items-center justify-center min-h-[500px]">

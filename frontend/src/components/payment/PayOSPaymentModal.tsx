@@ -70,18 +70,24 @@ export default function PayOSPaymentModal({
         return
       }
 
+      const finishPaymentSuccess = () => {
+        setIsPaymentSuccess(true)
+        toast.success('🎉 Thanh toán thành công! Gói học của bạn đã được kích hoạt.')
+        clearInterval(interval)
+        // Refresh HttpOnly JWT accessToken so vipExpiresAt updates immediately in proxy.ts
+        void apiFetch('/auth/refresh', { method: 'POST', url_is_refresh: true }).catch(() => {})
+        setTimeout(() => {
+          onClose()
+          router.push('/profile?upgraded=true')
+        }, 2000)
+      }
+
       try {
         // Query single transaction status directly
         const res = await apiFetch(`/payments/status/${paymentData.orderCode}`)
         const tx = res?.data || res
         if (tx && tx.status === 'completed') {
-          setIsPaymentSuccess(true)
-          toast.success('🎉 Thanh toán thành công! Gói học của bạn đã được kích hoạt.')
-          clearInterval(interval)
-          setTimeout(() => {
-            onClose()
-            router.push('/profile?upgraded=true')
-          }, 2000)
+          finishPaymentSuccess()
         }
       } catch (e) {
         // Graceful fallback to /payments/my-transactions if status endpoint fails
@@ -95,13 +101,7 @@ export default function PayOSPaymentModal({
                 t.orderCode === paymentData.orderCode
             )
             if (tx && tx.status === 'completed') {
-              setIsPaymentSuccess(true)
-              toast.success('🎉 Thanh toán thành công! Gói học của bạn đã được kích hoạt.')
-              clearInterval(interval)
-              setTimeout(() => {
-                onClose()
-                router.push('/profile?upgraded=true')
-              }, 2000)
+              finishPaymentSuccess()
             }
           }
         } catch (fallbackErr) {

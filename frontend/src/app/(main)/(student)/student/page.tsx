@@ -11,26 +11,28 @@ import { getWeeklyLeaderboard, getExams, getMyExamResults } from '@/lib/api'
 import { getUserProfile } from '@/lib/authApi'
 import { getLecturesByGrade } from '@/lib/lectureApi'
 import { getAvatarInitial } from '@/lib/utils'
+import { getVerifiedServerSession, isValidStudyGrade } from '@/lib/serverAuth'
 import { Ruler, Shapes, TrendingUp, Brain, Flame, Award, Star } from 'lucide-react'
 
 export default async function StudentDashboardPage() {
   const cookieStore = await cookies()
-  const userGradeCookie = cookieStore.get('userGrade')?.value
+  const session = getVerifiedServerSession(cookieStore)
+  const sessionGrade = isValidStudyGrade(session?.grade) ? session.grade : undefined
   const userNameCookie = cookieStore.get('userName')?.value
   const token = cookieStore.get('accessToken')?.value
 
   // Fetch real data in parallel from backend APIs
   const [profileRes, leaderboardRes, examsData, mySubmissions, lecturesRes] = await Promise.all([
     token ? getUserProfile(token).catch(() => null) : Promise.resolve(null),
-    getWeeklyLeaderboard(userGradeCookie, token).catch(() => null),
+    getWeeklyLeaderboard(sessionGrade, token).catch(() => null),
     getExams().catch(() => []),
     token ? getMyExamResults(token).catch(() => []) : Promise.resolve([]),
-    getLecturesByGrade(userGradeCookie || '9', 1, 50).catch(() => ({ data: [] })),
+    getLecturesByGrade(sessionGrade || '9', 1, 50).catch(() => ({ data: [] })),
   ])
 
   // 1. User & Identity Stats from Database
   const profile = profileRes?.data || null
-  const effectiveGrade = profile?.grade || userGradeCookie || '9'
+  const effectiveGrade = profile?.grade || sessionGrade || '9'
   const isPro = profile?.expiresAt ? new Date(profile.expiresAt) > new Date() : false
   const studentName = profile?.fullName || userNameCookie || 'Học sinh'
   const cur = leaderboardRes?.currentUserRank

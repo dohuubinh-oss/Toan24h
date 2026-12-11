@@ -10,6 +10,8 @@ import {
   groupExamsByMilestone,
 } from '@/lib/examMilestoneProgression'
 import { StudentExamListClient } from '@/components/exams/StudentExamListClient'
+import { getVerifiedServerSession } from '@/lib/serverAuth'
+import { getStudentGradeRedirect } from '@/lib/routeGuard'
 
 export async function generateMetadata({
   params,
@@ -33,18 +35,12 @@ export default async function GradeExamsPage({
 }) {
   const { grade } = await params
 
-  // 1. Kiểm tra quyền hạn khối lớp theo gói học sinh (Bảo vệ bản quyền & phân luồng đúng lớp)
+  // 1. Kiểm tra quyền hạn khối lớp theo phiên JWT đã xác thực -> redirect thẳng
   const cookieStore = await cookies()
-  const userGradeCookie = cookieStore.get('userGrade')
-  const userRoleCookie = cookieStore.get('userRole')
-
-  if (
-    userRoleCookie?.value === 'student' &&
-    userGradeCookie &&
-    userGradeCookie.value !== grade &&
-    userGradeCookie.value !== ''
-  ) {
-    redirect(`/exams/lop/${userGradeCookie.value}`)
+  const session = getVerifiedServerSession(cookieStore)
+  const gradeRedirect = getStudentGradeRedirect('exams', grade, session)
+  if (gradeRedirect) {
+    redirect(gradeRedirect)
   }
 
   const token = cookieStore.get('accessToken')?.value

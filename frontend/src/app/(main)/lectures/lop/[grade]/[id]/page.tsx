@@ -9,6 +9,8 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { PenTool, ArrowLeft, BookOpen } from 'lucide-react'
 import LectureAntiCheatTracker from '@/components/lecture/LectureAntiCheatTracker'
+import { getVerifiedServerSession } from '@/lib/serverAuth'
+import { getStudentGradeRedirect } from '@/lib/routeGuard'
 
 export default async function GradeLecturePage({
   params,
@@ -24,20 +26,10 @@ export default async function GradeLecturePage({
   const examId = resolvedSearchParams?.examId as string | undefined;
 
   const cookieStore = await cookies()
-  const token = cookieStore.get('accessToken')?.value
-
-  let shouldRedirect = false;
-
-  if (token) {
-    try {
-      // Temporarily disabled progression lock
-      const payloadBase64 = token.split('.')[1] || token
-      const payloadString = atob(payloadBase64)
-      const payload = JSON.parse(payloadString)
-      // Removed the redirect logic for now to allow viewing all lectures
-    } catch (e) {
-      console.error('Failed to parse token for progression check', e)
-    }
+  const session = getVerifiedServerSession(cookieStore)
+  const gradeRedirect = getStudentGradeRedirect('lectures', grade, session)
+  if (gradeRedirect) {
+    redirect(gradeRedirect)
   }
 
   let lecture = null;

@@ -7,6 +7,7 @@ import { StudentLectureFilterProvider } from '@/contexts/StudentLectureFilterCon
 import { StudentExamFilterProvider } from '@/contexts/StudentExamFilterContext'
 import StudentFilterManager from '@/components/student/StudentFilterManager'
 import StudentBottomNav from '@/components/layout/StudentBottomNav'
+import { getVerifiedServerSession, isValidStudyGrade } from '@/lib/serverAuth'
 
 export default async function DashboardStudentLayout({
   children,
@@ -14,11 +15,10 @@ export default async function DashboardStudentLayout({
   children: React.ReactNode
 }) {
   const cookieStore = await cookies()
-  const userRoleCookie = cookieStore.get('userRole')?.value
-  const userGradeCookie = cookieStore.get('userGrade')?.value
-  
-  const isStudent = userRoleCookie === 'student'
-  const hasGrade = !!userGradeCookie && userGradeCookie.trim() !== ''
+  const session = getVerifiedServerSession(cookieStore)
+
+  const isStudent = session?.role === 'student'
+  const hasGrade = isValidStudyGrade(session?.grade) || session?.grade === 'tot_nghiep'
   const showModal = isStudent && !hasGrade
 
   return (

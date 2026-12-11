@@ -1,10 +1,12 @@
-import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { getVerifiedServerSession } from '@/lib/serverAuth'
+import { resolveSectionRootRedirect } from '@/lib/routeGuard'
 
-export default function PracticesRedirectPage() {
-  // [TODO: WARNING] Hiện tại đang hardcode mặc định là khối 5.
-  // Khi tích hợp API/JWT thật, lấy grade của học sinh từ user profile
-  
-  const mockStudentGrade = '5';
-  
-  redirect(`/practices/lop/${mockStudentGrade}`);
+export default async function PracticesRedirectPage() {
+  const cookieStore = await cookies()
+  const session = getVerifiedServerSession(cookieStore)
+
+  const target = resolveSectionRootRedirect('practices', session)
+  redirect(target || '/lectures')
 }

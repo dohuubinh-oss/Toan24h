@@ -1,9 +1,24 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import crypto from 'node:crypto'
 import GradeExamsPage from './page'
 import * as api from '@/lib/api'
 import { cookies } from 'next/headers'
 import * as navigation from 'next/navigation'
+
+function signTestJwt(payload: Record<string, any>): string {
+  const secret = process.env.JWT_SECRET || 'toan6789_secure_jwt_secret_key_default'
+  const enc = (v: unknown) =>
+    Buffer.from(JSON.stringify(v)).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+  const h = enc({ alg: 'HS256', typ: 'JWT' })
+  const p = enc(payload)
+  const sig = Buffer.from(crypto.createHmac('sha256', secret).update(`${h}.${p}`).digest())
+    .toString('base64')
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+  return `${h}.${p}.${sig}`
+}
 
 // Mock next/headers
 vi.mock('next/headers', () => ({
@@ -67,11 +82,19 @@ describe('GradeExamsPage Component (/exams/lop/[grade])', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
+    const token6 = signTestJwt({
+      userId: 'stu-6',
+      role: 'student',
+      grade: '6',
+      tokenType: 'access',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    })
+
     vi.mocked(cookies).mockResolvedValue({
       get: vi.fn((key: string) => {
         if (key === 'userGrade') return { value: '6' }
         if (key === 'userRole') return { value: 'student' }
-        if (key === 'accessToken') return { value: 'fake-jwt-token' }
+        if (key === 'accessToken') return { value: token6 }
         return undefined
       }),
     } as any)
@@ -143,9 +166,18 @@ describe('GradeExamsPage Component (/exams/lop/[grade])', () => {
   })
 
   it('redirects student to their registered grade if accessing a different grade', async () => {
+    const token8 = signTestJwt({
+      userId: 'stu-8',
+      role: 'student',
+      grade: '8',
+      tokenType: 'access',
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    })
+
     vi.mocked(cookies).mockResolvedValueOnce({
       get: vi.fn((key: string) => {
-        if (key === 'userGrade') return { value: '8' }
+        if (key === 'accessToken') return { value: token8 }
+        if (key === 'userGrade') return { value: '6' } // spoofed cookie must be ignored
         if (key === 'userRole') return { value: 'student' }
         return undefined
       }),

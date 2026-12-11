@@ -1,10 +1,12 @@
-import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { getVerifiedServerSession } from '@/lib/serverAuth'
+import { resolveSectionRootRedirect } from '@/lib/routeGuard'
 
 export default async function ExamsRedirectPage() {
-  const cookieStore = await cookies();
-  const userGradeCookie = cookieStore.get('userGrade');
-  const grade = userGradeCookie?.value || '6';
+  const cookieStore = await cookies()
+  const session = getVerifiedServerSession(cookieStore)
 
-  redirect(`/exams/lop/${grade}`);
+  const target = resolveSectionRootRedirect('exams', session)
+  redirect(target || '/lectures')
 }

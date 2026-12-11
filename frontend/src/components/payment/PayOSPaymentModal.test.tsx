@@ -1,6 +1,7 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, act } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import PayOSPaymentModal, { PayOSPaymentData } from './PayOSPaymentModal'
+import { apiFetch } from '@/lib/api'
 
 const mockPush = vi.fn()
 vi.mock('next/navigation', () => ({
@@ -65,5 +66,29 @@ describe('PayOSPaymentModal', () => {
     const closeBtn = screen.getByText('Đóng')
     fireEvent.click(closeBtn)
     expect(handleClose).toHaveBeenCalled()
+  })
+
+  it('refreshes auth JWT session when payment status becomes completed', async () => {
+    vi.useFakeTimers()
+    ;(apiFetch as any).mockImplementation((endpoint: string) => {
+      if (endpoint.startsWith('/payments/status/')) {
+        return Promise.resolve({ status: 'completed' })
+      }
+      return Promise.resolve({ message: 'Token refreshed successfully' })
+    })
+
+    render(
+      <PayOSPaymentModal isOpen={true} onClose={vi.fn()} paymentData={sampleData} />
+    )
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2600)
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith('/auth/refresh', {
+      method: 'POST',
+      url_is_refresh: true,
+    })
+    vi.useRealTimers()
   })
 })

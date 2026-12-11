@@ -241,7 +241,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	sessionID := uuid.New().String()
 	_ = services.SetActiveSession(c.Request.Context(), h.db, user.ID, sessionID)
 
-	accessToken, err := utils.GenerateAccessToken(user.ID, user.Role, user.Grade, sessionID)
+	accessToken, err := utils.GenerateAccessTokenWithVIPExpiry(user.ID, user.Role, user.Grade, sessionID, formatExpiresAt(user.ExpiresAt))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate access token"})
 		return
@@ -311,7 +311,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 		}
 	}
 
-	accessToken, err := utils.GenerateAccessToken(user.ID, user.Role, user.Grade, claims.SessionID)
+	accessToken, err := utils.GenerateAccessTokenWithVIPExpiry(user.ID, user.Role, user.Grade, claims.SessionID, formatExpiresAt(user.ExpiresAt))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate new access token"})
 		return
@@ -367,7 +367,7 @@ func (h *AuthHandler) UpdateGrade(c *gin.Context) {
 	if user.ActiveSessionID != nil {
 		activeSID = *user.ActiveSessionID
 	}
-	accessToken, err := utils.GenerateAccessToken(user.ID, user.Role, user.Grade, activeSID)
+	accessToken, err := utils.GenerateAccessTokenWithVIPExpiry(user.ID, user.Role, user.Grade, activeSID, formatExpiresAt(user.ExpiresAt))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to generate access token"})
 		return

@@ -8,6 +8,8 @@ import { getExams, getMyExamResults } from '@/lib/api';
 import { Practice } from '@/types/practice';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { getVerifiedServerSession } from '@/lib/serverAuth';
+import { getStudentGradeRedirect } from '@/lib/routeGuard';
 
 export async function generateMetadata({
   params,
@@ -52,13 +54,12 @@ export default async function GradePracticesPage({
   const currentPage = typeof pageParam === 'string' ? parseInt(pageParam, 10) : 1;
   const limit = 6;
 
-  // Lấy userGrade từ cookie để tự động redirect
+  // Kiểm tra khối lớp từ JWT đã xác thực để tự động redirect thẳng
   const cookieStore = await cookies();
-  const userGradeCookie = cookieStore.get('userGrade');
-  const userRoleCookie = cookieStore.get('userRole');
-  
-  if (userRoleCookie?.value === 'student' && userGradeCookie && userGradeCookie.value !== grade && userGradeCookie.value !== '') {
-    redirect(`/practices/lop/${userGradeCookie.value}`);
+  const session = getVerifiedServerSession(cookieStore);
+  const gradeRedirect = getStudentGradeRedirect('practices', grade, session);
+  if (gradeRedirect) {
+    redirect(gradeRedirect);
   }
 
   const token = cookieStore.get('accessToken')?.value;

@@ -16,11 +16,12 @@ var (
 )
 
 type Claims struct {
-	UserID    uuid.UUID `json:"userId"`
-	Role      string    `json:"role"`
-	Grade     string    `json:"grade"`
-	SessionID string    `json:"sessionId,omitempty"`
-	TokenType string    `json:"tokenType"` // "access" | "refresh"
+	UserID       uuid.UUID `json:"userId"`
+	Role         string    `json:"role"`
+	Grade        string    `json:"grade"`
+	VipExpiresAt string    `json:"vipExpiresAt,omitempty"`
+	SessionID    string    `json:"sessionId,omitempty"`
+	TokenType    string    `json:"tokenType"` // "access" | "refresh"
 	jwt.RegisteredClaims
 }
 
@@ -34,18 +35,24 @@ func getJWTSecret() []byte {
 
 // GenerateAccessToken generates a short-lived access token
 func GenerateAccessToken(userID uuid.UUID, role string, grade string, sessionID ...string) (string, error) {
-	expirationTime := time.Now().Add(24 * time.Hour) // 24 hours for access token
 	var sid string
 	if len(sessionID) > 0 {
 		sid = sessionID[0]
 	}
+	return GenerateAccessTokenWithVIPExpiry(userID, role, grade, sid, "")
+}
+
+// GenerateAccessTokenWithVIPExpiry generates a short-lived access token embedding the user's VIP expiration timestamp.
+func GenerateAccessTokenWithVIPExpiry(userID uuid.UUID, role string, grade string, sessionID string, vipExpiresAt string) (string, error) {
+	expirationTime := time.Now().Add(24 * time.Hour) // 24 hours for access token
 
 	claims := &Claims{
-		UserID:    userID,
-		Role:      role,
-		Grade:     grade,
-		SessionID: sid,
-		TokenType: "access",
+		UserID:       userID,
+		Role:         role,
+		Grade:        grade,
+		VipExpiresAt: vipExpiresAt,
+		SessionID:    sessionID,
+		TokenType:    "access",
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expirationTime),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
