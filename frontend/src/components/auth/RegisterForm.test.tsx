@@ -143,24 +143,6 @@ describe('RegisterForm Component', () => {
     })
   })
 
-  it('prefills voucherCode input from URL query param ?ref=GT123456', () => {
-    mockGetSearchParams.mockImplementation((k: string) => (k === 'ref' ? 'GT123456' : null))
-
-    render(<RegisterForm />)
-
-    const voucherInput = screen.getByPlaceholderText(/Nhập mã \(ví dụ: CHAOMUNG1M\)/i) as HTMLInputElement
-    expect(voucherInput.value).toBe('GT123456')
-  })
-
-  it('passes refCode prop to GoogleSignInButton when URL has ref param', () => {
-    mockGetSearchParams.mockImplementation((k: string) => (k === 'ref' ? 'GT999888' : null))
-
-    render(<RegisterForm />)
-
-    const googleBtn = screen.getByTestId('mock-google-btn')
-    expect(googleBtn).toHaveAttribute('data-refcode', 'GT999888')
-  })
-
   it('renders mobile top header and does not render security trust badge', () => {
     render(<RegisterForm />)
     expect(screen.getByText('Toan6789')).toBeInTheDocument()

@@ -10,9 +10,8 @@ import (
 
 type Voucher struct {
 	ID                uuid.UUID  `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
-	Code              string     `gorm:"type:varchar(50);uniqueIndex;not null" json:"code"`
-	AffiliateID       *uuid.UUID `gorm:"type:uuid;index" json:"affiliateId,omitempty"`
-	FreeMonths        int        `gorm:"not null;default:0" json:"freeMonths"`
+	Code            string     `gorm:"type:varchar(50);uniqueIndex;not null" json:"code"`
+	FreeMonths      int        `gorm:"not null;default:0" json:"freeMonths"`
 	DiscountPercent   int        `gorm:"not null;default:0" json:"discountPercent"`
 	MaxUses           int        `gorm:"not null;default:100" json:"maxUses"`
 	UsedCount         int        `gorm:"not null;default:0" json:"usedCount"`
@@ -46,9 +45,8 @@ func (v *Voucher) IsValid() bool {
 type VoucherUsage struct {
 	ID          uuid.UUID  `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
 	VoucherID   uuid.UUID  `gorm:"type:uuid;not null;index" json:"voucherId"`
-	UserID      uuid.UUID  `gorm:"type:uuid;not null;index" json:"userId"`
-	AffiliateID *uuid.UUID `gorm:"type:uuid;index" json:"affiliateId,omitempty"`
-	CreatedAt   time.Time  `json:"createdAt"`
+	UserID    uuid.UUID `gorm:"type:uuid;not null;index" json:"userId"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 func (vu *VoucherUsage) BeforeCreate(tx *gorm.DB) (err error) {

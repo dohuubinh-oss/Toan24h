@@ -20,6 +20,7 @@ import (
 
 func setupDeleteExamTestEnv(t *testing.T) (*gin.Engine, *gorm.DB) {
 	gin.SetMode(gin.TestMode)
+	t.Chdir(t.TempDir())
 	db := openIsolatedOrLocalHandlerTestDB(t)
 	if db == nil {
 		return nil, nil

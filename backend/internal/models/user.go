@@ -30,9 +30,7 @@ type User struct {
 	IsVerified     bool           `gorm:"not null;default:false" json:"isVerified"`
 	VerificationToken          *string        `gorm:"type:varchar(255);index" json:"-"`
 	VerificationTokenExpiresAt *time.Time     `json:"-"`
-	ExpiresAt    *time.Time     `json:"expiresAt"`
-	ReferralCode            *string        `gorm:"type:varchar(50);uniqueIndex" json:"referralCode,omitempty"`
-	ReferrerID              *uuid.UUID     `gorm:"type:uuid;index" json:"referrerId,omitempty"`
+	ExpiresAt               *time.Time     `json:"expiresAt"`
 	TermsAgreedAt           *time.Time     `json:"termsAgreedAt,omitempty"`
 	ActiveSessionID         *string        `gorm:"type:varchar(255);index" json:"-"`
 	CreatedAt    time.Time      `json:"createdAt"`

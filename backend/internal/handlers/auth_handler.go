@@ -93,28 +93,9 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	role := "student"
 
 	var userExpiresAt *time.Time
-	var referrerID *uuid.UUID
-	isSelfReferral := false
-
-	if voucher != nil {
-		if voucher.AffiliateID != nil {
-			var voucherOwner models.User
-			if err := h.db.Select("id, email").First(&voucherOwner, "id = ?", *voucher.AffiliateID).Error; err == nil {
-				if strings.EqualFold(voucherOwner.Email, req.Email) {
-					isSelfReferral = true
-				}
-			}
-		}
-
-		if !isSelfReferral {
-			if voucher.FreeMonths > 0 {
-				exp := time.Now().AddDate(0, voucher.FreeMonths, 0)
-				userExpiresAt = &exp
-			}
-			if voucher.AffiliateID != nil {
-				referrerID = voucher.AffiliateID
-			}
-		}
+	if voucher != nil && voucher.FreeMonths > 0 {
+		exp := time.Now().AddDate(0, voucher.FreeMonths, 0)
+		userExpiresAt = &exp
 	}
 
 	verificationToken := uuid.New().String()
@@ -133,7 +114,6 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		Role:                       role,
 		Grade:                      req.Grade,
 		ExpiresAt:                  userExpiresAt,
-		ReferrerID:                 referrerID,
 		TermsAgreedAt:              termsAgreedAt,
 		IsVerified:                 false, // Bắt buộc kích hoạt qua email mới dùng được
 		VerificationToken:          &verificationToken,
@@ -145,7 +125,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 			return err
 		}
 
-		if voucher != nil && !isSelfReferral {
+		if voucher != nil {
 			res := tx.Model(&models.Voucher{}).
 				Where("id = ? AND is_active = true AND (max_uses = 0 OR used_count < max_uses)", voucher.ID).
 				Update("used_count", gorm.Expr("used_count + 1"))
@@ -157,17 +137,12 @@ func (h *AuthHandler) Register(c *gin.Context) {
 			}
 
 			usage := models.VoucherUsage{
-				VoucherID:   voucher.ID,
-				UserID:      user.ID,
-				AffiliateID: voucher.AffiliateID,
+				VoucherID: voucher.ID,
+				UserID:    user.ID,
 			}
 			if err := tx.Create(&usage).Error; err != nil {
 				return err
 			}
-		}
-
-		if services.IsPartnerRole(user.Role) {
-			_, _ = services.EnsureUserReferralCode(tx, &user)
 		}
 
 		return nil
@@ -191,7 +166,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		"id":                       user.ID,
 		"requireEmailVerification": true,
 	}
-	if voucher != nil && !isSelfReferral && voucher.FreeMonths > 0 {
+	if voucher != nil && voucher.FreeMonths > 0 {
 		resp["freeMonths"] = voucher.FreeMonths
 	}
 

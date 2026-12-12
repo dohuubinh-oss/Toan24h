@@ -6,9 +6,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/modeptrai/exam-model-backend/internal/models"
-	"github.com/modeptrai/exam-model-backend/internal/utils"
 	"gorm.io/gorm"
 )
 
@@ -22,7 +20,6 @@ func NewVoucherHandler(db *gorm.DB) *VoucherHandler {
 
 type CreateVoucherRequest struct {
 	Code            string     `json:"code" binding:"required"`
-	AffiliateID     *uuid.UUID `json:"affiliateId"`
 	FreeMonths      int        `json:"freeMonths"`
 	DiscountPercent int        `json:"discountPercent"`
 	MaxUses         int        `json:"maxUses"`
@@ -32,13 +29,6 @@ type CreateVoucherRequest struct {
 
 // CreateVoucher xử lý tạo mã khuyến mãi mới (Admin & Teacher)
 func (h *VoucherHandler) CreateVoucher(c *gin.Context) {
-	role := c.GetString("userRole")
-	userID, err := utils.GetUserID(c)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
-		return
-	}
-
 	var req CreateVoucherRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Dữ liệu không hợp lệ: " + err.Error()})
@@ -58,12 +48,6 @@ func (h *VoucherHandler) CreateVoucher(c *gin.Context) {
 		return
 	}
 
-	affiliateID := req.AffiliateID
-	if role != "admin" {
-		// Teacher tạo thì affiliate_id mặc định là chính teacher
-		affiliateID = &userID
-	}
-
 	maxUses := req.MaxUses
 	if maxUses <= 0 {
 		maxUses = 100 // Default 100 lượt
@@ -76,7 +60,6 @@ func (h *VoucherHandler) CreateVoucher(c *gin.Context) {
 
 	voucher := models.Voucher{
 		Code:            code,
-		AffiliateID:     affiliateID,
 		FreeMonths:      req.FreeMonths,
 		DiscountPercent: req.DiscountPercent,
 		MaxUses:         maxUses,
@@ -95,27 +78,16 @@ func (h *VoucherHandler) CreateVoucher(c *gin.Context) {
 	})
 }
 
-// GetVouchers lấy danh sách mã khuyến mãi
-// Admin xem toàn bộ, Teacher chỉ xem mã do mình quản lý
+// GetVouchers lấy danh sách mã khuyến mãi (Admin & Teacher)
 func (h *VoucherHandler) GetVouchers(c *gin.Context) {
 	role := c.GetString("userRole")
-	userID, err := utils.GetUserID(c)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
-		return
-	}
 
 	var vouchers []models.Voucher
 	query := h.db.Order("created_at desc")
 
 	switch role {
-	case "admin":
+	case "admin", "teacher":
 		if err := query.Find(&vouchers).Error; err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-			return
-		}
-	case "teacher":
-		if err := query.Where("affiliate_id = ?", userID).Find(&vouchers).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

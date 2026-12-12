@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/modeptrai/exam-model-backend/internal/routes"
+	"github.com/modeptrai/exam-model-backend/internal/utils"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -37,4 +39,33 @@ func TestSetupRouter_DoesNotPanicAndProtectsMobileUploadRoutes(t *testing.T) {
 	wUpload := httptest.NewRecorder()
 	r.ServeHTTP(wUpload, reqUpload)
 	assert.Equal(t, http.StatusNotFound, wUpload.Code)
+}
+
+func TestSetupRouter_VoucherRoutesRequireStaffRole(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := routes.SetupRouter()
+
+	studentToken, err := utils.GenerateAccessToken(uuid.New(), "student", "9")
+	assert.NoError(t, err)
+
+	for _, tc := range []struct {
+		method string
+		path   string
+	}{
+		{"GET", "/api/v1/vouchers"},
+		{"POST", "/api/v1/vouchers"},
+	} {
+		// Unauthenticated -> 401
+		reqUnauth, _ := http.NewRequest(tc.method, tc.path, nil)
+		wUnauth := httptest.NewRecorder()
+		r.ServeHTTP(wUnauth, reqUnauth)
+		assert.Equal(t, http.StatusUnauthorized, wUnauth.Code, tc.method+" "+tc.path)
+
+		// Student role -> 403
+		reqStudent, _ := http.NewRequest(tc.method, tc.path, nil)
+		reqStudent.Header.Set("Authorization", "Bearer "+studentToken)
+		wStudent := httptest.NewRecorder()
+		r.ServeHTTP(wStudent, reqStudent)
+		assert.Equal(t, http.StatusForbidden, wStudent.Code, tc.method+" "+tc.path)
+	}
 }

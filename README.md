@@ -1,53 +1,65 @@
-# 🚀 The Golden Template: Agency-Grade Web Stack
+# toan6789.vn — Nền tảng Học tập & Thi thử Toán Trực tuyến (Lớp 5–9)
 
-Đây là bản mẫu dự án (Golden Template) được thiết kế cho các ứng dụng web chuyên nghiệp, yêu cầu **Thẩm mỹ cao**, **Quy trình kỷ luật** và **Khả năng chịu tải (High-Concurrency)**.
+Hệ thống quản lý bài giảng, ngân hàng câu hỏi, phòng thi trực tuyến chống gian lận và luyện tập Toán học chuyên sâu cho học sinh từ Lớp 5 đến Lớp 9.
 
-## 🏗️ Tech Stack
-- **Frontend**: Next.js 16.2.6 (App Router) + React 19.2.6 + Tailwind CSS 4.0.
-- **Backend**: Golang 1.26 (Gin/Fiber), tối ưu cho 1,000+ users đồng thời.
-- **Cache**: Redis (Session & Data Caching).
-- **Database**: PostgreSQL (Relational Data).
-- **Proxy/LB**: Nginx (Reverse Proxy, SSL, Gzip).
-- **Infrastructure**: Docker & Docker Compose.
+## Tech Stack
+- **Frontend:** Next.js 16 (App Router), React 19, Tailwind CSS 4, KaTeX + MathLive, TipTap, Vitest, Playwright (E2E).
+- **Backend:** Go 1.27 (Gin), GORM + PostgreSQL (`pgvector`), Redis, `sony/gobreaker` (Circuit Breaker), Testcontainers.
+- **Database Migrations:** Versioned SQL migrations nhúng trực tiếp (`backend/migrations/` + `cmd/migrate`).
+- **Load Testing:** `k6` (`tests/load/exam-spike.js`).
+- **Infrastructure:** Nginx Reverse Proxy, Docker & Docker Compose (`docker-compose.yml`, `docker-compose.prod.yml`).
 
-## 💎 Quy tắc Thiết kế (Editorial Scholarship)
-Dự án tuân thủ triết lý thiết kế **Editorial Scholarship**:
-- Tập trung vào Typography và Whitespace.
-- Hệ thống màu sắc và font được định nghĩa tập trung trong `DESIGN.md`.
-- Kiến trúc "No-Line" (Sử dụng shadow và background thay cho border).
+## Cấu trúc Thư mục Chính
+```text
+toan6789.vn/
+├── backend/
+│   ├── cmd/
+│   │   ├── api/            # Entrypoint API server
+│   │   └── migrate/        # CLI chạy database migration (up/down/status)
+│   ├── internal/
+│   │   ├── cache/          # Redis helpers
+│   │   ├── config/         # Env, DB & auto-migration setup
+│   │   ├── handlers/       # HTTP Handlers (Gin)
+│   │   ├── middleware/     # Auth, RBAC, Rate Limiter
+│   │   ├── migrations/     # Versioned SQL migration runner
+│   │   ├── models/         # GORM Models
+│   │   ├── routes/         # Router setup
+│   │   ├── services/       # Business logic, workers, AI/OCR, PayOS, Telegram
+│   │   └── utils/          # JWT, circuit breakers, image cropper, Gemini pool
+│   └── migrations/         # File SQL migration có version (.up.sql / .down.sql)
+├── frontend/
+│   ├── e2e/                # Playwright E2E specs
+│   └── src/                # Next.js App Router, components, hooks, libs, tests
+├── tests/load/             # k6 load test scripts
+├── nginx/                  # Cấu hình Nginx reverse proxy
+└── docs/                   # Tài liệu kiến trúc & luồng nghiệp vụ
+```
 
-## 🛡️ Quy trình Phát triển (Superpowers)
-Mọi thay đổi trong dự án này phải tuân thủ **Iron Laws**:
-1. **Brainstorming First**: Luôn thảo luận giải pháp trước khi code.
-2. **Strict TDD**: Viết test trước khi viết logic.
-3. **Agency Agents**: Sử dụng các chuyên gia AI trong `.agent/skills/` để hỗ trợ từng lĩnh vực.
-
-## 🚀 Hướng dẫn khởi động nhanh
-1. **Copy** toàn bộ thư mục này sang dự án mới.
-2. **Chạy hệ thống**:
+## Khởi chạy Nhanh (Local Development)
+1. **Khởi động PostgreSQL & Redis:**
    ```bash
-   make build
    make up
    ```
-3. **Truy cập**:
-   - Frontend: `http://localhost`
-   - Health Check API: `http://localhost/api/health`
+2. **Chạy Backend & Migration:**
+   ```bash
+   make migrate-status
+   make dev-backend
+   ```
+3. **Chạy Frontend:**
+   ```bash
+   make dev-frontend
+   ```
+   - Frontend: `http://localhost:3000`
+   - Backend Health Check: `http://localhost:8080/health`
 
-## 🛠️ Các lệnh Makefile quan trọng
-- `make help`: Xem tất cả các lệnh hỗ trợ.
-- `make logs`: Xem log từ các dịch vụ.
-- `make test-backend`: Chạy unit test backend.
-- `make clean`: Dọn dẹp môi trường.
+## Các lệnh kiểm thử & vận hành quan trọng
+- **Backend tests:** `cd backend && go vet ./... && go test -count=1 ./...`
+- **Frontend checks:** `cd frontend && npm run typecheck && npm run lint && npm run test:run && npm run build`
+- **E2E tests:** `make test-e2e`
+- **Load test (`k6`):** `make load-test`
+- **Database migrations:** `make migrate-up`, `make migrate-down`, `make migrate-status`
 
----
-*Developed with ❤️ by Antigravity & Superpowers Framework.*
-
-## 💡 Lưu ý quan trọng (Pro-tips)
-Để dự án mẫu phát huy tối đa sức mạnh, hãy ghi nhớ:
-
-1. **Quản lý Secrets**: Luôn sử dụng file `.env` cho các thông tin nhạy cảm (DB password, API keys). Không hardcode trong `docker-compose.yml`.
-2. **Database Migrations**: Sử dụng GORM Migrations hoặc Golang-migrate để quản lý thay đổi cấu trúc DB thông qua code.
-3. **Agency Agents**: Tận dụng các chuyên gia AI trong `.agent/skills/`. Bạn có thể tùy chỉnh các file `SKILL.md` này để "huấn luyện" AI theo phong cách riêng của bạn.
-4. **Performance**: Tận dụng Redis để caching các query nặng và Nginx để nén dữ liệu (Gzip).
-5. **Isolation**: Cập nhật tên dự án trong `GEMINI.md` khi copy sang dự án mới để AI không bị nhầm lẫn context.
-6. **Continuous Improvement**: Hãy coi bản mẫu này là một thực thể sống. Cập nhật các kỹ thuật mới vào đây để các dự án sau luôn được thừa hưởng những gì tốt nhất.
+## Tài liệu Liên quan
+- [PRODUCT.md](file:///Users/modeptrai/Desktop/toan6789.vn/PRODUCT.md) — Đặc tả sản phẩm, vai trò người dùng và quy tắc nghiệp vụ.
+- [ARCHITECTURE.md](file:///Users/modeptrai/Desktop/toan6789.vn/ARCHITECTURE.md) — Kiến trúc hệ thống, luồng chịu tải cao và bảo mật.
+- [DESIGN.md](file:///Users/modeptrai/Desktop/toan6789.vn/DESIGN.md) — Design tokens và chuẩn giao diện Modern Academic.

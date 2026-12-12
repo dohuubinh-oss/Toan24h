@@ -1,4 +1,4 @@
-.PHONY: dev-frontend dev-backend up down logs sync-db sync-uploads sync-all push-db push-uploads push-all
+.PHONY: dev-frontend dev-backend up down logs migrate-up migrate-down migrate-status test-e2e load-test sync-db sync-uploads sync-all push-db push-uploads push-all
 
 up:
 	docker-compose up -d
@@ -14,6 +14,21 @@ dev-frontend:
 
 dev-backend:
 	cd backend && go run cmd/api/main.go
+
+migrate-up:
+	cd backend && go run ./cmd/migrate up
+
+migrate-down:
+	cd backend && go run ./cmd/migrate down 1
+
+migrate-status:
+	cd backend && go run ./cmd/migrate status
+
+test-e2e:
+	cd frontend && npm run test:e2e
+
+load-test:
+	k6 run tests/load/exam-spike.js
 
 # -------------------------------------------------------------
 # 📥 KÉO DỮ LIỆU TỪ VPS VỀ LOCAL (VPS -> LOCAL)

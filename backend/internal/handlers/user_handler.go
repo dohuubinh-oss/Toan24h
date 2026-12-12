@@ -14,7 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/modeptrai/exam-model-backend/internal/models"
-	"github.com/modeptrai/exam-model-backend/internal/services"
 	"github.com/modeptrai/exam-model-backend/internal/utils"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
@@ -242,30 +241,22 @@ func (h *UserHandler) GetProfile(c *gin.Context) {
 		return
 	}
 
-	// Tự động cấp mã referral nếu role là admin hoặc teacher mà chưa có mã
-	if services.IsPartnerRole(user.Role) {
-		if user.ReferralCode == nil || strings.TrimSpace(*user.ReferralCode) == "" {
-			_, _ = services.EnsureUserReferralCode(h.db, &user)
-		}
-	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"data": gin.H{
-			"id":                      user.ID,
-			"email":                   user.Email,
-			"fullName":                user.FullName,
-			"role":                    user.Role,
-			"grade":                   user.Grade,
-			"points":                  user.Points,
-			"status":                  user.Status,
-			"telegramId":              user.TelegramID,
-			"telegramUsername":        user.TelegramUser,
-			"telegramAvt":             user.TelegramAvt,
-			"telegramId2":             user.TelegramID2,
-			"telegramUsername2":       user.TelegramUser2,
-			"telegramAvt2":            user.TelegramAvt2,
+			"id":                user.ID,
+			"email":             user.Email,
+			"fullName":          user.FullName,
+			"role":              user.Role,
+			"grade":             user.Grade,
+			"points":            user.Points,
+			"status":            user.Status,
+			"telegramId":        user.TelegramID,
+			"telegramUsername":  user.TelegramUser,
+			"telegramAvt":       user.TelegramAvt,
+			"telegramId2":       user.TelegramID2,
+			"telegramUsername2": user.TelegramUser2,
+			"telegramAvt2":      user.TelegramAvt2,
 			"expiresAt":         user.ExpiresAt,
-			"referralCode":      user.ReferralCode,
 			"createdAt":         user.CreatedAt,
 		},
 	})
@@ -406,11 +397,7 @@ func (h *UserHandler) DeleteMyAccount(c *gin.Context) {
 			"overall_comprehension_feedback": "",
 		})
 
-	// 4. Gỡ bỏ liên kết người giới thiệu để tránh orphan references
-	h.db.Model(&models.Voucher{}).Where("affiliate_id = ?", userID).Update("affiliate_id", nil)
-	h.db.Model(&models.User{}).Where("referrer_id = ?", userID).Update("referrer_id", nil)
-
-	// 5. Thực hiện Hard Delete (xóa vật lý hoàn toàn khỏi CSDL) các dữ liệu liên quan
+	// 4. Thực hiện Hard Delete (xóa vật lý hoàn toàn khỏi CSDL) các dữ liệu liên quan
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.LectureBookmark{})
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.Notification{})
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.XPTransaction{})

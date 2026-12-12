@@ -55,25 +55,13 @@ func main() {
 		}
 	}()
 
-	// 1. Gỡ liên kết giới thiệu (referrer_id) trỏ tới các user bị xóa
-	if err := tx.Model(&models.User{}).Where("referrer_id IN ?", targetIDs).Update("referrer_id", nil).Error; err != nil {
-		tx.Rollback()
-		log.Fatalf("Lỗi gỡ referrer_id: %v", err)
-	}
-
-	// 2. Xóa lịch sử giao dịch liên quan
+	// 1. Xóa lịch sử giao dịch liên quan
 	if err := tx.Unscoped().Where("user_id IN ?", targetIDs).Delete(&models.Transaction{}).Error; err != nil {
 		tx.Rollback()
 		log.Fatalf("Lỗi xóa transactions: %v", err)
 	}
 
-	// 3. Xóa các voucher tiếp thị thuộc về các user bị xóa
-	if err := tx.Unscoped().Where("affiliate_id IN ?", targetIDs).Delete(&models.Voucher{}).Error; err != nil {
-		tx.Rollback()
-		log.Fatalf("Lỗi xóa vouchers: %v", err)
-	}
-
-	// 4. Xóa vĩnh viễn (Hard delete) các user mục tiêu khỏi bảng users
+	// 2. Xóa vĩnh viễn (Hard delete) các user mục tiêu khỏi bảng users
 	if err := tx.Unscoped().Where("id IN ?", targetIDs).Delete(&models.User{}).Error; err != nil {
 		tx.Rollback()
 		log.Fatalf("Lỗi xóa users: %v", err)

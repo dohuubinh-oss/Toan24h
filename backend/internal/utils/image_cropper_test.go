@@ -22,8 +22,7 @@ func TestCropDiagram(t *testing.T) {
 
 	// Box in 0-1000 scale: [ymin, xmin, ymax, xmax] -> top-left quadrant [0, 0, 500, 500]
 	box := []float64{0, 0, 500, 500}
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	webUrl, err := CropDiagram(src, box, tempDir)
 	assert.NoError(t, err)
@@ -41,8 +40,7 @@ func TestCropDiagram(t *testing.T) {
 func TestCropDiagram_NormalizedZeroToOne(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 200, 200))
 	box := []float64{0.1, 0.1, 0.9, 0.9}
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	webUrl, err := CropDiagram(src, box, tempDir)
 	assert.NoError(t, err)
@@ -57,8 +55,7 @@ func TestCropDiagram_PaddingAndRefinement(t *testing.T) {
 	// With padX = 15 on each side: width = 100 + 30 = 130
 	// With padYTop = 0, padYBottom = 8: height = 100 + 8 = 108
 	box := []float64{0.25, 0.25, 0.50, 0.50}
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	webUrl, err := CropDiagram(src, box, tempDir)
 	assert.NoError(t, err)

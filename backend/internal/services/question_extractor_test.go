@@ -6,7 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
-	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,8 +14,7 @@ import (
 )
 
 func TestParseAndProcessExtractedBlocks(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	// Create 1 synthetic image 300x300
 	img := image.NewRGBA(image.Rect(0, 0, 300, 300))
@@ -65,8 +64,7 @@ func TestParseAndProcessExtractedBlocks(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_SingleQuestionWithSharedContentConvertedToSingle(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	img := image.NewRGBA(image.Rect(0, 0, 300, 300))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{0, 255, 0, 255}}, image.Point{}, draw.Src)
@@ -113,7 +111,7 @@ func TestParseAndProcessExtractedBlocks_SingleQuestionWithSharedContentConverted
 }
 
 func TestParseAndProcessExtractedBlocks_WithoutDiagrams(t *testing.T) {
-	tempDir := "./uploads/temp"
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 	rawJSON := `[
 		{
 			"shared_content": null,
@@ -173,7 +171,7 @@ func TestNormalizeQuestionTopic(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_FullFields(t *testing.T) {
-	tempDir := "./uploads/temp"
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 	rawJSON := `[
 		{
 			"shared_content": "",
@@ -223,8 +221,7 @@ func TestParseAndProcessExtractedBlocks_FullFields(t *testing.T) {
 }
 
 func TestNormalizeQuestionAnswer_OptionMapping(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -265,8 +262,7 @@ func TestNormalizeQuestionAnswer_OptionMapping(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_UnescapedLaTeX(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	// In backtick raw string literals, `\q`, `\s`, `\p` are raw single backslashes followed by letters.
 	// This simulates exactly what Gemini returns over the wire.
@@ -306,8 +302,7 @@ func TestParseAndProcessExtractedBlocks_UnescapedLaTeX(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_SpecificationRequirements(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -405,8 +400,7 @@ func TestParseAndProcessExtractedBlocks_SpecificationRequirements(t *testing.T) 
 }
 
 func TestParseAndProcessExtractedBlocks_StructuredSolutionGuideAndTypeQuestion(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -495,7 +489,7 @@ func TestEnsureMathDelimiters(t *testing.T) {
 }
 
 func TestExtractedBlocks_NoIsGroupInJson(t *testing.T) {
-	tempDir := "./uploads/temp"
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 	rawJSON := `[
 		{
 			"shared_content": null,
@@ -549,7 +543,7 @@ func TestExtractedBlocks_NoIsGroupInJson(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_ShortAnswer(t *testing.T) {
-	tempDir := "./uploads/temp"
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	// 1. JSON with new short_answer field
 	rawJSON1 := `[
@@ -593,8 +587,7 @@ func TestParseAndProcessExtractedBlocks_ShortAnswer(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_DiagramInQuestion(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	img := image.NewRGBA(image.Rect(0, 0, 300, 300))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{255, 0, 0, 255}}, image.Point{}, draw.Src)
@@ -634,8 +627,7 @@ func TestParseAndProcessExtractedBlocks_DiagramInQuestion(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_TableAsDiagramCropping(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	img := image.NewRGBA(image.Rect(0, 0, 400, 400))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{100, 200, 100, 255}}, image.Point{}, draw.Src)
@@ -675,8 +667,7 @@ func TestParseAndProcessExtractedBlocks_TableAsDiagramCropping(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_DiagramFlexibleID(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	img := image.NewRGBA(image.Rect(0, 0, 300, 300))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{0, 0, 255, 255}}, image.Point{}, draw.Src)
@@ -718,8 +709,7 @@ func TestParseAndProcessExtractedBlocks_DiagramFlexibleID(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_DiagramAppendedAfterContent(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	img := image.NewRGBA(image.Rect(0, 0, 300, 300))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.RGBA{0, 255, 0, 255}}, image.Point{}, draw.Src)
@@ -761,8 +751,7 @@ func TestParseAndProcessExtractedBlocks_DiagramAppendedAfterContent(t *testing.T
 }
 
 func TestParseAndProcessExtractedBlocks_OrphanDiagramCleanedUp(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	// No diagrams provided or image is nil, but text contains orphan placeholder [DIAGRAM_0_0]
 	rawJSON := `[
@@ -790,8 +779,7 @@ func TestParseAndProcessExtractedBlocks_OrphanDiagramCleanedUp(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_StepPoints(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -862,8 +850,7 @@ func TestCleanQuestionPrefix(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_CleansQuestionPrefix(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -893,8 +880,7 @@ func TestParseAndProcessExtractedBlocks_CleansQuestionPrefix(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_SolutionGuideDiagramSVG(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -939,8 +925,7 @@ func TestParseAndProcessExtractedBlocks_SolutionGuideDiagramSVG(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_GroupQuestionDiagramOnlyInSharedContent(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -985,8 +970,7 @@ func TestParseAndProcessExtractedBlocks_GroupQuestionDiagramOnlyInSharedContent(
 }
 
 func TestParseAndProcessExtractedBlocks_PureTextNoDiagramBadge(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	rawJSON := `[
 		{
@@ -1026,8 +1010,7 @@ func TestCleanSVG(t *testing.T) {
 }
 
 func TestParseAndProcessExtractedBlocks_GroupQuestionSubQuestionsRetainOwnDiagramSVG(t *testing.T) {
-	tempDir := "./uploads/temp"
-	defer os.RemoveAll(tempDir)
+	tempDir := filepath.Join(t.TempDir(), "uploads", "temp")
 
 	svgQ1 := `<svg viewBox="0 0 600 600" id="step1"><polygon points="0,0 10,10" /></svg>`
 	svgQ2 := `<svg viewBox="0 0 600 600" id="step2"><polygon points="0,0 10,10" /><line x1="0" y1="0" x2="5" y2="5" /></svg>`

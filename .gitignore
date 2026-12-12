@@ -9,6 +9,8 @@ build/
 dist/
 .env*
 frontend/AGENTS.md
+frontend/playwright-report/
+frontend/test-results/
 
 # Go
 bin/

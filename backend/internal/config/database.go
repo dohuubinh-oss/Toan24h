@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"github.com/modeptrai/exam-model-backend/internal/migrations"
 	"github.com/modeptrai/exam-model-backend/internal/models"
 )
 
@@ -79,6 +80,13 @@ func MigrateDB(db *gorm.DB) error {
 			END $$;
 		`).Error; err != nil {
 			log.Printf("Warning: failed to ensure fk_questions_sub_questions cascade: %v", err)
+		}
+	}
+
+	// Run versioned SQL migrations on Postgres connections
+	if db.Dialector != nil && db.Dialector.Name() == "postgres" {
+		if _, err := migrations.Up(db); err != nil {
+			return fmt.Errorf("failed to run versioned migrations: %w", err)
 		}
 	}
 

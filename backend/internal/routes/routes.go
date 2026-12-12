@@ -226,15 +226,8 @@ func SetupRouter() *gin.Engine {
 
 			// Vouchers admin & teacher
 			voucherHandler := handlers.NewVoucherHandler(config.DB)
+			staff.GET("/vouchers", voucherHandler.GetVouchers)
 			staff.POST("/vouchers", voucherHandler.CreateVoucher)
-		}
-
-		// Voucher Access (admin, teacher)
-		voucherAccess := protected.Group("")
-		voucherAccess.Use(middleware.RoleMiddleware("admin", "teacher"))
-		{
-			voucherHandler := handlers.NewVoucherHandler(config.DB)
-			voucherAccess.GET("/vouchers", voucherHandler.GetVouchers)
 		}
 
 		protected.POST("/ocr", middleware.RateLimiter(10, time.Minute, "ocr"), ocrHandler.ExtractText)

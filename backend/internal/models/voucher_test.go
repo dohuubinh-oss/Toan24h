@@ -10,19 +10,17 @@ import (
 )
 
 func TestVoucherModel_IsValid(t *testing.T) {
-	affiliateID := uuid.New()
 	future := time.Now().Add(30 * 24 * time.Hour)
 	past := time.Now().Add(-24 * time.Hour)
 
 	// 1. Valid Voucher
 	v1 := models.Voucher{
-		Code:        "THAYBINH3M",
-		AffiliateID: &affiliateID,
-		FreeMonths:  3,
-		MaxUses:     100,
-		UsedCount:   10,
-		ExpiresAt:   &future,
-		IsActive:    true,
+		Code:       "THAYBINH3M",
+		FreeMonths: 3,
+		MaxUses:    100,
+		UsedCount:  10,
+		ExpiresAt:  &future,
+		IsActive:   true,
 	}
 	assert.True(t, v1.IsValid())
 

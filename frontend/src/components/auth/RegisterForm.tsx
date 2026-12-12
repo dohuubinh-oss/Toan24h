@@ -1,9 +1,9 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Gift, GraduationCap, ArrowLeft } from 'lucide-react'
 import { Input } from '../ui/Input'
 import { Label } from '../ui/Label'
@@ -30,19 +30,16 @@ export default function RegisterForm() {
   const [errorMessage, setErrorMessage] = useState('')
 
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const refParam = searchParams.get('ref') || ''
 
   const {
     register,
     handleSubmit,
     watch,
-    setValue,
     formState: { errors }
   } = useForm<RegisterFormValues>({
     mode: 'onTouched',
     defaultValues: {
-      voucherCode: refParam ? refParam.toUpperCase() : ''
+      voucherCode: ''
     }
   })
 
@@ -75,12 +72,6 @@ export default function RegisterForm() {
         return { label: '', color: '', bar: '' }
     }
   }, [passwordStrength])
-
-  useEffect(() => {
-    if (refParam) {
-      setValue('voucherCode', refParam.toUpperCase())
-    }
-  }, [refParam, setValue])
 
   const onSubmit = async (data: RegisterFormValues) => {
     setIsLoading(true)
@@ -391,7 +382,7 @@ export default function RegisterForm() {
         <div className="grid gap-3">
           <GoogleSignInButton
             onSuccess={handleGoogleSuccess}
-            refCode={watch('voucherCode')?.trim() || refParam.trim()}
+            refCode={watch('voucherCode')?.trim() || ''}
           />
         </div>
 

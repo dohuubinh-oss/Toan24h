@@ -215,96 +215,6 @@ func TestUpdateUserRole(t *testing.T) {
 	})
 }
 
-func TestGetProfile_ReferralCode(t *testing.T) {
-	r, db, cleanup := setupUserHandlerTestEnv(t)
-	defer cleanup()
-
-	teacherUser := models.User{
-		ID:       uuid.New(),
-		Email:    "teacher_profile@toan6789.vn",
-		FullName: "Teacher Profile",
-		Role:     "teacher",
-		Status:   "active",
-	}
-	studentUser := models.User{
-		ID:       uuid.New(),
-		Email:    "student_profile@toan6789.vn",
-		FullName: "Student Profile",
-		Role:     "student",
-		Status:   "active",
-	}
-
-	db.Create(&teacherUser)
-	db.Create(&studentUser)
-
-	teacherToken, _ := utils.GenerateAccessToken(teacherUser.ID, teacherUser.Role, "")
-	studentToken, _ := utils.GenerateAccessToken(studentUser.ID, studentUser.Role, "")
-
-	t.Run("Teacher GetProfile auto-generates referral code", func(t *testing.T) {
-		req, _ := http.NewRequest("GET", "/api/v1/users/me", nil)
-		req.Header.Set("Authorization", "Bearer "+teacherToken)
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
-
-		if w.Code != http.StatusOK {
-			t.Fatalf("Expected 200, got %d. Body: %s", w.Code, w.Body.String())
-		}
-
-		var res struct {
-			Data struct {
-				ID           string  `json:"id"`
-				Email        string  `json:"email"`
-				Role         string  `json:"role"`
-				ReferralCode *string `json:"referralCode"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
-			t.Fatalf("Failed to parse json: %v", err)
-		}
-
-		if res.Data.ReferralCode == nil || len(*res.Data.ReferralCode) != 10 || (*res.Data.ReferralCode)[:2] != "GT" {
-			val := "<nil>"
-			if res.Data.ReferralCode != nil {
-				val = *res.Data.ReferralCode
-			}
-			t.Errorf("Expected referral code starting with GT (length 10), got %s", val)
-		}
-
-		// Verify voucher exists in DB
-		var voucher models.Voucher
-		if err := db.Where("code = ?", *res.Data.ReferralCode).First(&voucher).Error; err != nil {
-			t.Fatalf("Expected voucher in DB for referral code, got error: %v", err)
-		}
-		if voucher.FreeMonths != 1 {
-			t.Errorf("Expected voucher freeMonths 1, got %v", voucher.FreeMonths)
-		}
-	})
-
-	t.Run("Student GetProfile does not generate referral code", func(t *testing.T) {
-		req, _ := http.NewRequest("GET", "/api/v1/users/me", nil)
-		req.Header.Set("Authorization", "Bearer "+studentToken)
-		w := httptest.NewRecorder()
-		r.ServeHTTP(w, req)
-
-		if w.Code != http.StatusOK {
-			t.Fatalf("Expected 200, got %d. Body: %s", w.Code, w.Body.String())
-		}
-
-		var res struct {
-			Data struct {
-				ReferralCode *string `json:"referralCode"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
-			t.Fatalf("Failed to parse json: %v", err)
-		}
-
-		if res.Data.ReferralCode != nil {
-			t.Errorf("Expected nil referral code for student, got %v", *res.Data.ReferralCode)
-		}
-	})
-}
-
 func TestDeleteMyAccount(t *testing.T) {
 	r, db, cleanup := setupUserHandlerTestEnv(t)
 	defer cleanup()
@@ -319,6 +229,7 @@ func TestDeleteMyAccount(t *testing.T) {
 	})
 
 	t.Run("Hard delete user and scrubs physical images & personal data", func(t *testing.T) {
+		t.Chdir(t.TempDir())
 		user := models.User{
 			Email:    "delete_me@toan6789.vn",
 			FullName: "Nguyễn Văn Xóa",

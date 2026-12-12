@@ -29,6 +29,7 @@ func generateSyntheticJPEG() []byte {
 
 func TestUploadTempImage(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+	t.Chdir(t.TempDir())
 	r := routes.SetupRouter()
 
 	os.MkdirAll("./uploads/temp", 0755)

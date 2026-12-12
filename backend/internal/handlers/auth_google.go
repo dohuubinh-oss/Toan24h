@@ -134,32 +134,16 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 			}
 
 			var userExpiresAt *time.Time
-			var referrerID *uuid.UUID
 
 			cleanRefCode := strings.ToUpper(strings.TrimSpace(req.RefCode))
 			if cleanRefCode != "" {
 				var v models.Voucher
 				if err := h.db.Where("code = ?", cleanRefCode).First(&v).Error; err == nil {
 					if v.IsValid() {
-						isSelfReferral := false
-						if v.AffiliateID != nil {
-							var voucherOwner models.User
-							if err := h.db.Select("id, email").First(&voucherOwner, "id = ?", *v.AffiliateID).Error; err == nil {
-								if strings.EqualFold(voucherOwner.Email, email) {
-									isSelfReferral = true
-								}
-							}
-						}
-
-						if !isSelfReferral {
-							appliedVoucher = &v
-							if v.FreeMonths > 0 {
-								exp := time.Now().AddDate(0, v.FreeMonths, 0)
-								userExpiresAt = &exp
-							}
-							if v.AffiliateID != nil {
-								referrerID = v.AffiliateID
-							}
+						appliedVoucher = &v
+						if v.FreeMonths > 0 {
+							exp := time.Now().AddDate(0, v.FreeMonths, 0)
+							userExpiresAt = &exp
 						}
 					}
 				}
@@ -174,7 +158,6 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 				Status:        "active",
 				IsVerified:    true, // Google đã xác thực email
 				ExpiresAt:     userExpiresAt,
-				ReferrerID:    referrerID,
 				TermsAgreedAt: &now,
 			}
 
@@ -189,18 +172,14 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 					}
 
 					usage := models.VoucherUsage{
-						VoucherID:   appliedVoucher.ID,
-						UserID:      user.ID,
-						AffiliateID: appliedVoucher.AffiliateID,
+						VoucherID: appliedVoucher.ID,
+						UserID:    user.ID,
 					}
 					if err := tx.Create(&usage).Error; err != nil {
 						return err
 					}
 				}
 
-				if services.IsPartnerRole(user.Role) {
-					_, _ = services.EnsureUserReferralCode(tx, &user)
-				}
 				return nil
 			})
 
@@ -261,9 +240,8 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 			"grade":      user.Grade,
 			"points":     user.Points,
 			"status":     user.Status,
-			"googleId":   user.GoogleID,
-			"expiresAt":  user.ExpiresAt,
-			"referrerId": user.ReferrerID,
+			"googleId":  user.GoogleID,
+			"expiresAt": user.ExpiresAt,
 		},
 	}
 	if appliedVoucher != nil && appliedVoucher.FreeMonths > 0 {

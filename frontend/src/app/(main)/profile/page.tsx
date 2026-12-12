@@ -21,10 +21,6 @@ import {
   GraduationCap,
   Users,
   Unlink,
-  Gift,
-  Copy,
-  Check,
-  Share2,
   Coins,
   Trash2,
 } from 'lucide-react'
@@ -51,7 +47,6 @@ interface UserProfile {
   telegramUsername2?: string
   telegramAvt2?: string
   expiresAt?: string
-  referralCode?: string
   createdAt?: string
 }
 
@@ -76,36 +71,6 @@ export default function ProfilePage() {
   // Account permanent deletion state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
   const [isDeletingAccount, setIsDeletingAccount] = useState(false)
-
-  // Referral copy states
-  const [copiedCode, setCopiedCode] = useState(false)
-  const [copiedLink, setCopiedLink] = useState(false)
-
-  const handleCopyCode = async () => {
-    if (!user?.referralCode) return
-    try {
-      await navigator.clipboard.writeText(user.referralCode)
-      setCopiedCode(true)
-      toast.success('Đã sao chép mã giới thiệu!')
-      setTimeout(() => setCopiedCode(false), 2000)
-    } catch {
-      toast.error('Không thể sao chép mã')
-    }
-  }
-
-  const handleCopyLink = async () => {
-    if (!user?.referralCode) return
-    const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://toan6789.vn'
-    const link = `${origin}/register?ref=${user.referralCode}`
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopiedLink(true)
-      toast.success('Đã sao chép link đăng ký!')
-      setTimeout(() => setCopiedLink(false), 2000)
-    } catch {
-      toast.error('Không thể sao chép link')
-    }
-  }
 
   const handleAvatarFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -329,8 +294,6 @@ export default function ProfilePage() {
     text: 'text-slate-700',
   }
 
-  const isPartner = user.role === 'admin' || user.role === 'teacher'
-
   const isVipActive = user.expiresAt && new Date(user.expiresAt) > new Date()
   const isAdminOrTeacher = user.role === 'admin' || user.role === 'teacher'
 
@@ -531,76 +494,6 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
-
-        {/* Partner & Referral Program Section */}
-        {isPartner && (
-          <div className="pt-2 pb-8 border-t border-slate-100">
-            <div className="bg-emerald-50/40 rounded-2xl p-5 sm:p-6 border border-emerald-200/80 shadow-sm">
-              {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-emerald-100/80">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-                    <Gift className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">Mã Giới Thiệu &amp; Ưu Đãi Học Thử</h3>
-                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                      {user.role === 'admin' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-                          Quản trị viên hệ thống
-                        </span>
-                      )}
-                      {user.role === 'teacher' && (
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
-                          Giáo viên phụ trách {user.grade ? `Khối ${user.grade}` : 'khối lớp'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Referral Code & Action Buttons */}
-              <div className="my-5 p-4 bg-white rounded-xl border border-slate-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                      Mã ưu đãi của bạn:
-                    </span>
-                    <span className="px-3.5 py-1.5 bg-slate-900 text-white font-mono text-base font-bold tracking-wider rounded-lg shadow-sm selection:bg-emerald-500">
-                      {user.referralCode || 'Đang cập nhật...'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-1.5">
-                    Học sinh nhập mã này khi đăng ký sẽ nhận ngay 1 tháng học thử VIP miễn phí.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2.5 flex-wrap w-full md:w-auto">
-                  <button
-                    type="button"
-                    onClick={handleCopyCode}
-                    disabled={!user.referralCode}
-                    className="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-600" />}
-                    <span>{copiedCode ? 'Đã sao chép' : 'Sao chép mã'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    disabled={!user.referralCode}
-                    className="flex-1 md:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition-all shadow-sm shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
-                  >
-                    {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
-                    <span>{copiedLink ? 'Đã sao chép' : 'Sao chép link đăng ký'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Security & Telegram Linking Section */}
         <div className="space-y-6 pt-4 border-t border-slate-100">
