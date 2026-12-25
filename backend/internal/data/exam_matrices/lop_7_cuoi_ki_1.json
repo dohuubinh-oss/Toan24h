@@ -1,0 +1,33 @@
+{
+  "id": "lop_7_cuoi_ki_1",
+  "title": "Đề kiểm tra Cuối học kỳ I — Toán Lớp 7 (Kết nối tri thức)",
+  "grade": "7",
+  "term": "Cuối kỳ 1",
+  "durationMinutes": 90,
+  "totalPoints": 10.0,
+  "items": [
+    { "code": "Câu 1", "strand": "Đại số", "topic": "Số hữu tỉ", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết số hữu tỉ, tập hợp Q, số đối và thứ tự trong tập hợp số hữu tỉ." },
+    { "code": "Câu 2", "strand": "Đại số", "topic": "Số hữu tỉ", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết công thức nhân, chia hai lũy thừa cùng cơ số, lũy thừa của một lũy thừa." },
+    { "code": "Câu 3", "strand": "Đại số", "topic": "Số hữu tỉ", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Thực hiện các phép tính cộng, trừ, nhân, chia, lũy thừa trong tập hợp số hữu tỉ." },
+    { "code": "Câu 4", "strand": "Đại số", "topic": "Số thực", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết số thập phân hữu hạn, vô hạn tuần hoàn, số vô tỉ, tập hợp R và số đối." },
+    { "code": "Câu 5", "strand": "Đại số", "topic": "Số thực", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết khái niệm căn bậc hai số học và giá trị tuyệt đối của một số thực." },
+    { "code": "Câu 6", "strand": "Đại số", "topic": "Số thực", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Tính căn bậc hai số học của số chính phương đơn giản, giá trị tuyệt đối, so sánh số thực hoặc làm tròn số." },
+    { "code": "Câu 7", "strand": "Hình học", "topic": "Góc và đường thẳng song song", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết hai góc kề bù, hai góc đối đỉnh, tia phân giác của một góc." },
+    { "code": "Câu 8", "strand": "Hình học", "topic": "Góc và đường thẳng song song", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết cặp góc so le trong, đồng vị; tiên đề Euclid." },
+    { "code": "Câu 9", "strand": "Hình học", "topic": "Góc và đường thẳng song song", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Vận dụng tính chất góc kề bù, đối đỉnh, tia phân giác và đường thẳng song song tính số đo góc." },
+    { "code": "Câu 10", "strand": "Hình học", "topic": "Tam giác bằng nhau", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết định lí tổng ba góc của một tam giác, định nghĩa hai tam giác bằng nhau, tam giác cân, đường trung trực." },
+    { "code": "Câu 11", "strand": "Hình học", "topic": "Tam giác bằng nhau", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Tính số đo góc trong tam giác hoặc nhận biết trường hợp bằng nhau (c.c.c, c.g.c, g.c.g)." },
+    { "code": "Câu 12", "strand": "Thống kê", "topic": "Thu thập và biểu diễn dữ liệu", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết tính hợp lí của dữ liệu hoặc đọc thông tin cơ bản từ biểu đồ hình quạt tròn, biểu đồ đoạn thẳng." },
+    { "code": "Câu 13", "strand": "Đại số", "topic": "Số thực", "level": "Thông hiểu", "questionType": "Trắc nghiệm Đúng/Sai", "points": 1.0, "requirement": "Câu Đúng/Sai 4 ý (2 NB, 1 TH, 1 VD) về số thực, căn bậc hai số học, giá trị tuyệt đối và làm tròn." },
+    { "code": "Câu 14", "strand": "Hình học", "topic": "Tam giác bằng nhau", "level": "Thông hiểu", "questionType": "Trắc nghiệm Đúng/Sai", "points": 1.0, "requirement": "Câu Đúng/Sai 4 ý (2 NB, 1 TH, 1 VD) về tổng ba góc tam giác, hai tam giác bằng nhau, tam giác cân." },
+    { "code": "Câu 15", "strand": "Đại số", "topic": "Số hữu tỉ", "level": "Thông hiểu", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Vận dụng tính chất phép tính và quy tắc chuyển vế để tính giá trị biểu thức hợp lí hoặc tìm x trong Q." },
+    { "code": "Câu 16", "strand": "Hình học", "topic": "Góc và đường thẳng song song", "level": "Thông hiểu", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Tính số đo góc dựa vào tính chất hai đường thẳng song song và định lí." },
+    { "code": "Câu 17", "strand": "Đại số", "topic": "Số thực", "level": "Vận dụng", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Vận dụng căn bậc hai số học, giá trị tuyệt đối và làm tròn số giải bài toán tìm x hoặc bài toán thực tiễn." },
+    { "code": "Câu 18", "strand": "Hình học", "topic": "Tam giác bằng nhau", "level": "Vận dụng", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Vận dụng các trường hợp bằng nhau của tam giác hoặc tính chất tam giác cân để tính độ dài/góc." },
+    { "code": "Bài 1a", "strand": "Đại số", "topic": "Số hữu tỉ", "level": "Thông hiểu", "questionType": "Tự luận", "points": 0.5, "requirement": "Thực hiện phép tính hoặc tìm x với số hữu tỉ, lũy thừa và quy tắc chuyển vế." },
+    { "code": "Bài 1b", "strand": "Thống kê", "topic": "Thu thập và biểu diễn dữ liệu", "level": "Vận dụng", "questionType": "Tự luận", "points": 0.5, "requirement": "Phân tích, xử lí số liệu từ biểu đồ hình quạt tròn hoặc biểu đồ đoạn thẳng để tính tỉ lệ, tổng lượng, xu thế tăng/giảm." },
+    { "code": "Bài 2", "strand": "Hình học", "topic": "Góc và đường thẳng song song", "level": "Thông hiểu", "questionType": "Tự luận", "points": 0.5, "requirement": "Vận dụng tính chất hai góc kề bù, đối đỉnh, tia phân giác và tính chất hai đường thẳng song song để tính góc hoặc giải thích song song." },
+    { "code": "Bài 3a", "strand": "Hình học", "topic": "Tam giác bằng nhau", "level": "Thông hiểu", "questionType": "Tự luận", "points": 0.5, "requirement": "Chứng minh hai tam giác bằng nhau ở mức độ đơn giản (c.c.c, c.g.c, g.c.g hoặc tam giác vuông)." },
+    { "code": "Bài 3b", "strand": "Hình học", "topic": "Tam giác bằng nhau", "level": "Vận dụng", "questionType": "Tự luận", "points": 1.0, "requirement": "Vận dụng tam giác bằng nhau, tam giác cân, đường trung trực để chứng minh đoạn thẳng/góc bằng nhau, ba điểm thẳng hàng hoặc bài toán thực tiễn." }
+  ]
+}

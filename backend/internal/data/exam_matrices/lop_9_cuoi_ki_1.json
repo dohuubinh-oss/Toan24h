@@ -1,0 +1,109 @@
+{
+  "id": "lop_9_cuoi_ki_1",
+  "title": "Đề kiểm tra Cuối học kỳ I — Toán Lớp 9 (CV 6950)",
+  "grade": "9",
+  "term": "Cuối kỳ 1",
+  "durationMinutes": 90,
+  "totalPoints": 10.0,
+  "items": [
+    {
+      "code": "Câu I.1",
+      "strand": "Đại số",
+      "topic": "Biểu thức chứa căn thức bậc hai",
+      "level": "Nhận biết",
+      "questionType": "Tự luận",
+      "points": 0.5,
+      "requirement": "Thay được giá trị của biến vào biểu thức chứa căn và tính đúng giá trị của biểu thức A."
+    },
+    {
+      "code": "Câu I.2",
+      "strand": "Đại số",
+      "topic": "Biểu thức chứa căn thức bậc hai",
+      "level": "Thông hiểu",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Vận dụng được quy tắc khai phương, quy đồng mẫu và hằng đẳng thức để rút gọn biểu thức chứa căn B với điều kiện xác định cho trước."
+    },
+    {
+      "code": "Câu I.3",
+      "strand": "Đại số",
+      "topic": "Biểu thức chứa căn thức bậc hai",
+      "level": "Vận dụng",
+      "questionType": "Tự luận",
+      "points": 0.5,
+      "requirement": "Biến đổi được biểu thức P = A - B về dạng hằng số cộng với phân thức có tử là hằng số; đánh giá được giá trị lớn nhất của P và chỉ rõ dấu bằng xảy ra."
+    },
+    {
+      "code": "Câu II.1",
+      "strand": "Đại số",
+      "topic": "Phương trình, bất phương trình bậc nhất một ẩn",
+      "level": "Thông hiểu",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Giải đúng phương trình chứa ẩn ở mẫu (quy về phương trình bậc nhất một ẩn) và bất phương trình bậc nhất một ẩn (có mẫu số); viết đúng nghiệm và tập nghiệm."
+    },
+    {
+      "code": "Câu II.2",
+      "strand": "Đại số",
+      "topic": "Hệ phương trình bậc nhất hai ẩn",
+      "level": "Thông hiểu",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Chọn được ẩn, đặt điều kiện, lập được hệ phương trình từ bài toán thực tế (ví dụ: mua cam và táo) và giải đúng, kết luận đúng."
+    },
+    {
+      "code": "Câu III.1",
+      "strand": "Hình học và đo lường",
+      "topic": "Hệ thức lượng trong tam giác vuông",
+      "level": "Nhận biết",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Áp dụng được định lí Pythagore vào mô hình tam giác vuông đơn giản để tính chiều cao thực tế (ví dụ: cầu trượt)."
+    },
+    {
+      "code": "Câu III.2",
+      "strand": "Hình học và đo lường",
+      "topic": "Đường tròn và diện tích hình quạt tròn",
+      "level": "Vận dụng",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Vận dụng được công thức diện tích hình quạt tròn để tính diện tích vùng quan sát thực tế (ví dụ: camera quan sát, lấy pi xấp xỉ 3,14)."
+    },
+    {
+      "code": "Câu IV.1",
+      "strand": "Hình học phẳng",
+      "topic": "Đường tròn",
+      "level": "Nhận biết",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Vận dụng được dấu hiệu hai điểm cùng nhìn một đoạn thẳng dưới một góc vuông để chứng minh bốn điểm A, E, H, F cùng thuộc một đường tròn."
+    },
+    {
+      "code": "Câu IV.2",
+      "strand": "Hình học phẳng",
+      "topic": "Đường tròn và hệ thức lượng trong tam giác vuông",
+      "level": "Thông hiểu",
+      "questionType": "Tự luận",
+      "points": 1.5,
+      "requirement": "Thông hiểu (1,0 điểm): Chứng minh được hệ thức AE * AB = AF * AD nhờ hệ thức lượng trong tam giác vuông. Vận dụng (0,5 điểm): Tính được độ dài BD, AH, AE, AF bằng định lí Pythagore và hệ thức lượng."
+    },
+    {
+      "code": "Câu IV.3",
+      "strand": "Hình học phẳng",
+      "topic": "Hệ thức lượng trong tam giác vuông và góc nội tiếp",
+      "level": "Vận dụng",
+      "questionType": "Tự luận",
+      "points": 1.0,
+      "requirement": "Vận dụng được tính chất góc nội tiếp và hệ thức lượng trong tam giác vuông để chứng minh EF vuông góc với AC."
+    },
+    {
+      "code": "Câu V",
+      "strand": "Đại số",
+      "topic": "Bất đẳng thức và giá trị lớn nhất, nhỏ nhất",
+      "level": "Vận dụng",
+      "questionType": "Tự luận",
+      "points": 0.5,
+      "requirement": "Bài toán tối ưu: Lập được biểu thức chu vi hình chữ nhật theo một ẩn, vận dụng được bất đẳng thức AM-GM để tìm giá trị nhỏ nhất của chu vi, chỉ rõ dấu bằng xảy ra và kết luận đúng."
+    }
+  ]
+}

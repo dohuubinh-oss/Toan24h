@@ -1,0 +1,33 @@
+{
+  "id": "lop_6_cuoi_ki_1",
+  "title": "Đề kiểm tra Cuối học kỳ I — Toán Lớp 6 (Kết nối tri thức)",
+  "grade": "6",
+  "term": "Cuối kỳ 1",
+  "durationMinutes": 90,
+  "totalPoints": 10.0,
+  "items": [
+    { "code": "Câu 1", "strand": "Số học", "topic": "Tập hợp các số tự nhiên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết tập hợp và các phần tử của tập hợp (cách viết tập hợp bằng liệt kê hoặc chỉ ra tính chất đặc trưng)." },
+    { "code": "Câu 2", "strand": "Số học", "topic": "Tập hợp các số tự nhiên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết thứ tự thực hiện các phép tính, công thức nhân/chia hai lũy thừa cùng cơ số." },
+    { "code": "Câu 3", "strand": "Số học", "topic": "Tập hợp các số tự nhiên", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Thực hiện các phép tính cộng, trừ, nhân, chia, lũy thừa và vận dụng đúng thứ tự thực hiện phép tính." },
+    { "code": "Câu 4", "strand": "Số học", "topic": "Tính chia hết trong tập hợp các số tự nhiên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết quan hệ chia hết, dấu hiệu chia hết cho 2, 3, 5, 9 hoặc khái niệm số nguyên tố, hợp số." },
+    { "code": "Câu 5", "strand": "Số học", "topic": "Tính chia hết trong tập hợp các số tự nhiên", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Xác định được ước chung, ƯCLN, bội chung, BCNN của hai hoặc ba số tự nhiên." },
+    { "code": "Câu 6", "strand": "Số học", "topic": "Số nguyên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết số nguyên âm, tập hợp số nguyên Z, số đối và thứ tự trong tập hợp số nguyên." },
+    { "code": "Câu 7", "strand": "Số học", "topic": "Số nguyên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết quy tắc dấu ngoặc và quy tắc nhân hai số nguyên." },
+    { "code": "Câu 8", "strand": "Số học", "topic": "Số nguyên", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Thực hiện phép tính cộng, trừ, nhân, chia hết trong tập hợp số nguyên." },
+    { "code": "Câu 9", "strand": "Hình học", "topic": "Một số hình phẳng trong thực tiễn", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận dạng tam giác đều, hình vuông, lục giác đều, hình chữ nhật, hình thoi, hình bình hành, hình thang cân." },
+    { "code": "Câu 10", "strand": "Hình học", "topic": "Một số hình phẳng trong thực tiễn", "level": "Thông hiểu", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Mô tả yếu tố cơ bản và tính chu vi, diện tích các hình phẳng cơ bản." },
+    { "code": "Câu 11", "strand": "Hình học", "topic": "Tính đối xứng của hình phẳng trong tự nhiên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết trục đối xứng và tâm đối xứng của hình phẳng đơn giản." },
+    { "code": "Câu 12", "strand": "Hình học", "topic": "Tính đối xứng của hình phẳng trong tự nhiên", "level": "Nhận biết", "questionType": "Trắc nghiệm", "points": 0.25, "requirement": "Nhận biết những hình phẳng trong tự nhiên và đời sống có trục đối xứng hoặc tâm đối xứng." },
+    { "code": "Câu 13", "strand": "Số học", "topic": "Tính chia hết trong tập hợp các số tự nhiên", "level": "Thông hiểu", "questionType": "Trắc nghiệm Đúng/Sai", "points": 1.0, "requirement": "Câu Đúng/Sai 4 ý (2 NB, 1 TH, 1 VD) về dấu hiệu chia hết, số nguyên tố, ƯCLN, BCNN." },
+    { "code": "Câu 14", "strand": "Số học", "topic": "Số nguyên", "level": "Thông hiểu", "questionType": "Trắc nghiệm Đúng/Sai", "points": 1.0, "requirement": "Câu Đúng/Sai 4 ý (2 NB, 1 TH, 1 VD) về tập hợp số nguyên, thứ tự và phép tính số nguyên." },
+    { "code": "Câu 15", "strand": "Số học", "topic": "Tính chia hết trong tập hợp các số tự nhiên", "level": "Thông hiểu", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Tìm ƯCLN hoặc BCNN của hai số tự nhiên trong tình huống cụ thể." },
+    { "code": "Câu 16", "strand": "Số học", "topic": "Số nguyên", "level": "Thông hiểu", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Vận dụng tính chất giao hoán, kết hợp, phân phối và quy tắc dấu ngoặc tính hợp lí với số nguyên." },
+    { "code": "Câu 17", "strand": "Số học", "topic": "Số nguyên", "level": "Vận dụng", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Giải bài toán tìm số nguyên chưa biết hoặc bài toán thực tiễn gắn với số nguyên (nhiệt độ, độ cao, tài chính)." },
+    { "code": "Câu 18", "strand": "Hình học", "topic": "Một số hình phẳng trong thực tiễn", "level": "Vận dụng", "questionType": "Trả lời ngắn", "points": 0.5, "requirement": "Giải quyết vấn đề thực tiễn gắn với tính chu vi và diện tích các hình phẳng ghép." },
+    { "code": "Bài 1a", "strand": "Số học", "topic": "Tập hợp các số tự nhiên", "level": "Thông hiểu", "questionType": "Tự luận", "points": 0.5, "requirement": "Thực hiện phép tính lũy thừa, thứ tự thực hiện phép tính để tính giá trị biểu thức số tự nhiên hoặc tìm x." },
+    { "code": "Bài 1b", "strand": "Số học", "topic": "Số nguyên", "level": "Thông hiểu", "questionType": "Tự luận", "points": 0.5, "requirement": "Thực hiện các phép tính trong tập hợp số nguyên, vận dụng quy tắc dấu ngoặc để tính hợp lí." },
+    { "code": "Bài 2", "strand": "Số học", "topic": "Tính chia hết trong tập hợp các số tự nhiên", "level": "Vận dụng", "questionType": "Tự luận", "points": 0.5, "requirement": "Vận dụng kiến thức về tính chia hết, ƯCLN, BCNN giải bài toán thực tiễn (chia nhóm, chia phần thưởng, chu kì lặp lại)." },
+    { "code": "Bài 3a", "strand": "Hình học", "topic": "Một số hình phẳng trong thực tiễn", "level": "Thông hiểu", "questionType": "Tự luận", "points": 0.5, "requirement": "Tính chu vi, diện tích các hình phẳng cơ bản (hình chữ nhật, hình thoi, hình bình hành, hình thang cân)." },
+    { "code": "Bài 3b", "strand": "Hình học", "topic": "Một số hình phẳng trong thực tiễn", "level": "Vận dụng", "questionType": "Tự luận", "points": 1.0, "requirement": "Giải quyết vấn đề thực tiễn gắn với tính chu vi, diện tích (chi phí lát gạch, làm hàng rào, trồng cây)." }
+  ]
+}
