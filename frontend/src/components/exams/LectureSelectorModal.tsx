@@ -108,6 +108,7 @@ export default function LectureSelectorModal({ isOpen, onClose, onSelect, grade 
             <span className="text-slate-500 font-semibold shrink-0 mr-1">Khối lớp:</span>
             {[
               { id: 'all', label: 'Tất cả' },
+              { id: '4', label: 'Lớp 4' },
               { id: '5', label: 'Lớp 5' },
               { id: '6', label: 'Lớp 6' },
               { id: '7', label: 'Lớp 7' },

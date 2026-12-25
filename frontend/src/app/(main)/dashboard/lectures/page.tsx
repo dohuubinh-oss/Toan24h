@@ -4,6 +4,7 @@ import { BookOpen, Plus } from 'lucide-react'
 
 export default function AdminLecturesDashboard() {
   const grades = [
+    { id: '4', name: 'Lớp 4' },
     { id: '5', name: 'Lớp 5' },
     { id: '6', name: 'Lớp 6' },
     { id: '7', name: 'Lớp 7' },

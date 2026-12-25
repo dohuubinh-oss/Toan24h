@@ -83,7 +83,13 @@ export default async function GradeLecturePage({
       />
 
       {/* Card Giải thích khái niệm / Tóm tắt nội dung ôn tập */}
-      <LectureConcept basicConcept={lecture.basicConcept} />
+      <LectureConcept
+        basicConcept={lecture.basicConcept}
+        isStaff={session?.role === 'teacher' || session?.role === 'admin'}
+        grade={lecture.grade}
+        topic={lecture.category || lecture.title}
+        title={lecture.title}
+      />
 
       {(!lecture.basicConcept && (!examples || examples.length === 0)) && (
         <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center text-slate-500 shadow-sm flex flex-col items-center justify-center">
@@ -107,7 +113,12 @@ export default async function GradeLecturePage({
       <div className="grid grid-cols-12 gap-8">
         <div className="col-span-12 lg:col-span-8 space-y-8">
           {/* Card Phân tích bài tập mẫu trong layout chia cột */}
-          <LectureExamples examples={examples} />
+          <LectureExamples
+            examples={examples}
+            isStaff={session?.role === 'teacher' || session?.role === 'admin'}
+            grade={lecture.grade}
+            topic={lecture.category || lecture.title}
+          />
           {/* Nút hành động cuối bài giảng */}
           <div className="pt-2 flex flex-col sm:flex-row gap-4">
             {returnUrl && (

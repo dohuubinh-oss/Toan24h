@@ -30,11 +30,13 @@ function QuestionEditorSection({
   onSelectSubQuestion,
   onAddSubQuestion
 }: QuestionEditorSectionProps) {
-  const isEssay = currentQuestion?.type === 'Tự luận';
+  const isShortAnswer = currentQuestion?.type === 'Trả lời ngắn';
+  const isEssay = currentQuestion?.type === 'Tự luận' || isShortAnswer;
+  const isMultipleChoice = !isEssay;
 
-  const handleSetEssay = (val: boolean) => {
+  const handleSetType = (nextType: 'Trắc nghiệm' | 'Trả lời ngắn' | 'Tự luận') => {
     if (updateQuestion) {
-      updateQuestion('type', val ? 'Tự luận' : 'Trắc nghiệm');
+      updateQuestion('type', nextType);
     }
   };
 
@@ -194,14 +196,23 @@ function QuestionEditorSection({
           </h2>
           <div className="bg-slate-100 p-1 rounded-xl flex">
             <button
-              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${!isEssay ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
-              onClick={() => handleSetEssay(false)}
+              type="button"
+              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${isMultipleChoice ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
+              onClick={() => handleSetType('Trắc nghiệm')}
             >
               Trắc nghiệm
             </button>
             <button
-              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${isEssay ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
-              onClick={() => handleSetEssay(true)}
+              type="button"
+              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${isShortAnswer ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
+              onClick={() => handleSetType('Trả lời ngắn')}
+            >
+              Trả lời ngắn
+            </button>
+            <button
+              type="button"
+              className={`px-5 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${isEssay && !isShortAnswer ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'}`}
+              onClick={() => handleSetType('Tự luận')}
             >
               Tự luận
             </button>

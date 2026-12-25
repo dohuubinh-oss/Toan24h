@@ -181,3 +181,24 @@ func (h *LectureHandler) DeleteLecture(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Lecture deleted successfully"})
 }
+
+func (h *LectureHandler) MoveLecture(c *gin.Context) {
+	id := c.Param("id")
+	var req struct {
+		Direction string `json:"direction" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "direction is required ('up' or 'down')",
+		})
+		return
+	}
+
+	if err := h.service.MoveLecture(c.Request.Context(), id, req.Direction); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	_ = cache.InvalidatePrefix(c.Request.Context(), cache.LectureCachePrefix)
+	c.JSON(http.StatusOK, gin.H{"message": "Lecture order updated"})
+}

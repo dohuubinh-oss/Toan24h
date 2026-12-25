@@ -22,14 +22,16 @@ export default function CreateExamPage() {
 function CreateExamPageContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const urlType = searchParams.get('type') === 'practice' ? 'practice' : 'exam'
+  const rawType = searchParams.get('type')
+  const urlType: 'exam' | 'practice' | 'theory' =
+    rawType === 'practice' ? 'practice' : rawType === 'theory' ? 'theory' : 'exam'
 
   const [exam, setExam] = useState<Exam>({
     title: '',
     examCode: '',
     grade: '',
     duration: 0,
-    cate: urlType as 'exam' | 'practice',
+    cate: urlType as 'exam' | 'practice' | 'theory',
     type: '',
     questions: []
   })

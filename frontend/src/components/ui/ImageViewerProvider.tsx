@@ -42,12 +42,13 @@ export function ImageViewerProvider({ children }: { children: ReactNode }) {
 
       const img = target as HTMLImageElement
 
-      // Exclude logos, small avatars, buttons, or explicitly excluded images
+      // Exclude logos, small avatars, buttons, links (e.g. card thumbnails), or explicitly excluded images
       if (
         img.hasAttribute('data-no-zoom') ||
         img.getAttribute('role') === 'presentation' ||
         img.closest('header nav') ||
         img.closest('.no-zoom') ||
+        ((img.closest('a') || img.closest('button')) && !img.closest('[data-zoomable="true"]')) ||
         (img.width < 45 && img.height < 45) ||
         img.src.includes('logo') ||
         img.src.includes('avatar') ||

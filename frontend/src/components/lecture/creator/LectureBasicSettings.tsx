@@ -1,6 +1,6 @@
 'use client'
 import React from 'react'
-import { Settings2, ChevronDown, BookOpen, PenTool, ExternalLink } from 'lucide-react'
+import { Settings2, ChevronDown, BookOpen, PenTool } from 'lucide-react'
 import { Card, CardHeader, CardContent } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Label } from '@/components/ui/Label'
@@ -13,8 +13,8 @@ export default function LectureBasicSettings() {
     title, setTitle, 
     grade, setGrade, 
     category, setCategory, 
-    ggLink, setGgLink,
-    isPublished, setIsPublished 
+    isPublished, setIsPublished,
+    sortOrder, setSortOrder
   } = useLectureCreator()
 
   return (
@@ -103,29 +103,19 @@ export default function LectureBasicSettings() {
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between ml-1 mb-1">
-              <Label className="text-xs">Tham khảo</Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                type="text"
-                placeholder="VD: https://drive.google.com/..."
-                className="bg-slate-50 text-sm placeholder:text-slate-400 font-medium flex-1"
-                value={ggLink}
-                onChange={(e) => setGgLink(e.target.value)}
-              />
-              {ggLink && (ggLink.startsWith('http://') || ggLink.startsWith('https://')) && (
-                <a
-                  href={ggLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Mở tài liệu trên Google Drive"
-                  className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-xs active:scale-95"
-                >
-                  <ExternalLink size={18} />
-                </a>
-              )}
-            </div>
+            <Label htmlFor="lecture-sort-order">Vị trí hiển thị (tuỳ chọn)</Label>
+            <Input
+              id="lecture-sort-order"
+              type="number"
+              min={1}
+              step={1}
+              placeholder="Để trống để xếp cuối (VD: 7 để chèn giữa 6 và 7)"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            />
+            <p className="text-[11px] text-slate-500">
+              Khi nhập vị trí cụ thể, các bài giảng từ vị trí đó trở đi trong cùng khối lớp sẽ tự động lùi xuống 1 bậc.
+            </p>
           </div>
 
           <div className="space-y-2">

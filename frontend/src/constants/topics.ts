@@ -1,4 +1,19 @@
 export const TOPIC_MAPPING: Record<string, string[]> = {
+  "4": [
+    "Số có nhiều chữ số và lớp triệu",
+    "Phép cộng, phép trừ, phép nhân, phép chia số tự nhiên",
+    "Biểu thức có chứa chữ và tính chất phép toán",
+    "Giải bài toán có ba bước tính",
+    "Tìm hai số khi biết tổng và hiệu",
+    "Dãy số tự nhiên và tìm số trung bình cộng",
+    "Góc nhọn, góc tù, góc bẹt và đo góc",
+    "Hai đường thẳng vuông góc, hai đường thẳng song song",
+    "Hình bình hành và hình thoi",
+    "Đơn vị đo khối lượng, diện tích và thời gian",
+    "Phân số và các phép tính với phân số",
+    "Làm quen với thống kê, biểu đồ cột và xác suất",
+    "Ôn tập"
+  ],
   "5": [
     "Phân số thập phân và hỗn số",
     "Số thập phân và các phép toán",
@@ -91,6 +106,7 @@ export const TOPIC_MAPPING: Record<string, string[]> = {
 };
 
 export const GRADES = [
+  { label: 'Lớp 4', value: '4' },
   { label: 'Lớp 5', value: '5' },
   { label: 'Lớp 6', value: '6' },
   { label: 'Lớp 7', value: '7' },

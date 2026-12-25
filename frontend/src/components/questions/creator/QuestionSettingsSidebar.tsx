@@ -82,37 +82,18 @@ export default function QuestionSettingsSidebar({
               >
                 Bài tập
               </button>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between ml-1 mb-1">
-              <Label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                <span>Tham khảo</span>
-              </Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                type="text"
-                placeholder="VD: https://drive.google.com/..."
-                className="bg-slate-50 text-sm placeholder:text-slate-400 font-medium flex-1"
-                value={currentQuestion?.gg_drive || currentQuestion?.book_name || ''}
-                onChange={(e) => {
-                  updateQuestion('gg_drive', e.target.value)
-                  updateQuestion('book_name', e.target.value)
-                }}
-              />
-              {currentQuestion?.gg_drive && (currentQuestion.gg_drive.startsWith('http://') || currentQuestion.gg_drive.startsWith('https://')) && (
-                <a
-                  href={currentQuestion.gg_drive}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Mở tài liệu trên Google Drive"
-                  className="h-12 w-12 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0 transition-all cursor-pointer shadow-xs active:scale-95"
-                >
-                  <ExternalLink size={18} />
-                </a>
-              )}
+              <button
+                type="button"
+                onClick={() => updateQuestion('cate', 'theory')}
+                className={cn(
+                  "flex-1 py-2 text-sm font-medium rounded-lg transition-all cursor-pointer",
+                  currentQuestion?.cate === 'theory'
+                    ? "bg-white text-primary shadow-sm font-semibold"
+                    : "text-slate-500 hover:text-slate-700"
+                )}
+              >
+                Lý thuyết
+              </button>
             </div>
           </div>
 
@@ -128,6 +109,7 @@ export default function QuestionSettingsSidebar({
                 }}
               >
                 <option value="" disabled>Chọn khối lớp</option>
+                <option value="4">Lớp 4</option>
                 <option value="5">Lớp 5</option>
                 <option value="6">Lớp 6</option>
                 <option value="7">Lớp 7</option>

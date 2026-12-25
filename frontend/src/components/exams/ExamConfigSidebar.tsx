@@ -142,6 +142,7 @@ export default function ExamConfigSidebar({ config, onChange, questions, errors 
                     )}
                   >
                     <option value="" disabled>Chọn khối lớp</option>
+                    <option value="4">Lớp 4</option>
                     <option value="5">Lớp 5</option>
                     <option value="6">Lớp 6</option>
                     <option value="7">Lớp 7</option>

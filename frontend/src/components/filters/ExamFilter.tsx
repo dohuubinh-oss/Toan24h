@@ -11,6 +11,7 @@ export function ExamFilter() {
   } = useSidebarFilter();
   
   const grades = [
+    { label: 'Lớp 4', value: '4' },
     { label: 'Lớp 5', value: '5' },
     { label: 'Lớp 6', value: '6' },
     { label: 'Lớp 7', value: '7' },

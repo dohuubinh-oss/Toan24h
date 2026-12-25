@@ -55,8 +55,8 @@ export default async function StudentDashboardPage() {
     grade: effectiveGrade,
   }
 
-  // 2. Leaderboard from Database
-  const realLeaderboard: LeaderboardUser[] = (leaderboardRes?.leaderboard || []).map((u: any) => ({
+  // 2. Leaderboard from Database (giới hạn top 5 thành viên)
+  const realLeaderboard: LeaderboardUser[] = (leaderboardRes?.leaderboard || []).slice(0, 5).map((u: any) => ({
     id: String(u.id),
     rank: u.rank,
     name: u.name,

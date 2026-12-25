@@ -6,7 +6,7 @@ export interface Exam {
   examCode: string;
   grade: string;
   duration: number;
-  cate?: 'exam' | 'practice';
+  cate?: 'exam' | 'practice' | 'theory';
   type?: string; // 'midterm' | 'final' | 'specialized' | etc.
   lectureId?: string;
   questions: Question[];

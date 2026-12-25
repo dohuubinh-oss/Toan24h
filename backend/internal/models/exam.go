@@ -13,7 +13,7 @@ type Exam struct {
 	ID          uuid.UUID      `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
 	Title       string         `gorm:"type:varchar(255);not null" json:"title"`
 	ExamCode    string         `gorm:"type:varchar(50);not null" json:"examCode"`
-	Cate        string         `gorm:"type:varchar(50);not null;default:'exam';index" json:"cate"` // 'exam' or 'practice'
+	Cate        string         `gorm:"type:varchar(50);not null;default:'exam';index" json:"cate"` // 'exam', 'practice', or 'theory'
 	Type        string         `gorm:"type:varchar(50);not null;index:idx_exam_grade_type,priority:2" json:"type"` // e.g. midterm, final, etc.
 	Grade       string         `gorm:"type:varchar(50);not null;index:idx_exam_grade_type,priority:1" json:"grade"`
 	Duration    int            `gorm:"not null;default:0" json:"duration"` // in minutes

@@ -124,6 +124,80 @@ func ensureTrackingTable(db *gorm.DB) error {
 	return db.AutoMigrate(&schemaMigration{})
 }
 
+func execSQLStatements(tx *gorm.DB, sql string) error {
+	for _, stmt := range SplitSQLStatements(sql) {
+		if err := tx.Session(&gorm.Session{PrepareStmt: false}).Exec(stmt).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SplitSQLStatements splits a SQL script into individual statements while respecting
+// single-line comments (--), single-quoted strings ('...'), and $$ dollar-quoted blocks.
+func SplitSQLStatements(sql string) []string {
+	var statements []string
+	var buf strings.Builder
+	inSingleQuote := false
+	inDollarQuote := false
+	inLineComment := false
+
+	for i := 0; i < len(sql); i++ {
+		ch := sql[i]
+
+		if inLineComment {
+			buf.WriteByte(ch)
+			if ch == '\n' {
+				inLineComment = false
+			}
+			continue
+		}
+
+		if !inSingleQuote && !inDollarQuote && ch == '-' && i+1 < len(sql) && sql[i+1] == '-' {
+			inLineComment = true
+			buf.WriteByte(ch)
+			buf.WriteByte(sql[i+1])
+			i++
+			continue
+		}
+
+		if !inSingleQuote && ch == '$' && i+1 < len(sql) && sql[i+1] == '$' {
+			inDollarQuote = !inDollarQuote
+			buf.WriteByte(ch)
+			buf.WriteByte(sql[i+1])
+			i++
+			continue
+		}
+
+		if !inDollarQuote && ch == '\'' {
+			buf.WriteByte(ch)
+			if inSingleQuote && i+1 < len(sql) && sql[i+1] == '\'' {
+				// Escaped single quote ('')
+				buf.WriteByte(sql[i+1])
+				i++
+			} else {
+				inSingleQuote = !inSingleQuote
+			}
+			continue
+		}
+
+		if !inSingleQuote && !inDollarQuote && ch == ';' {
+			if stmt := strings.TrimSpace(buf.String()); stmt != "" {
+				statements = append(statements, stmt)
+			}
+			buf.Reset()
+			continue
+		}
+
+		buf.WriteByte(ch)
+	}
+
+	if stmt := strings.TrimSpace(buf.String()); stmt != "" {
+		statements = append(statements, stmt)
+	}
+	return statements
+}
+
 // Up applies all pending versioned migrations in ascending order.
 func Up(db *gorm.DB) (int, error) {
 	if db == nil {
@@ -153,7 +227,7 @@ func Up(db *gorm.DB) (int, error) {
 			continue
 		}
 		err := db.Transaction(func(tx *gorm.DB) error {
-			if err := tx.Exec(m.UpSQL).Error; err != nil {
+			if err := execSQLStatements(tx, m.UpSQL); err != nil {
 				return fmt.Errorf("execute migration %06d_%s up: %w", m.Version, m.Name, err)
 			}
 			record := schemaMigration{
@@ -209,7 +283,7 @@ func Down(db *gorm.DB, steps int) (int, error) {
 			return rolledBack, fmt.Errorf("cannot rollback unknown migration version %d (%s)", row.Version, row.Name)
 		}
 		err := db.Transaction(func(tx *gorm.DB) error {
-			if err := tx.Exec(m.DownSQL).Error; err != nil {
+			if err := execSQLStatements(tx, m.DownSQL); err != nil {
 				return fmt.Errorf("execute migration %06d_%s down: %w", m.Version, m.Name, err)
 			}
 			if err := tx.Where("version = ?", m.Version).Delete(&schemaMigration{}).Error; err != nil {

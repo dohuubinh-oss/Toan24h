@@ -43,6 +43,7 @@ interface LectureCreatorState {
   dangToanList: DangToanItem[];
   ggLink: string;
   isPublished: boolean;
+  sortOrder: string;
   setTitle: (val: string) => void;
   setGrade: (val: string) => void;
   setCategory: (val: string) => void;
@@ -50,6 +51,7 @@ interface LectureCreatorState {
   setDangToanList: (val: DangToanItem[] | ((prev: DangToanItem[]) => DangToanItem[])) => void;
   setGgLink: (val: string) => void;
   setIsPublished: (val: boolean) => void;
+  setSortOrder: (val: string) => void;
   validateAndSubmit: () => void;
   resetForm: () => void;
   removeDangToan: (id: string) => void;
@@ -70,6 +72,7 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
   const [basicConcept, setBasicConcept] = useState('')
   const [ggLink, setGgLink] = useState('')
   const [isPublished, setIsPublished] = useState(true)
+  const [sortOrder, setSortOrder] = useState('')
   const [dangToanList, setDangToanList] = useState<DangToanItem[]>([
     { 
       id: '1', 
@@ -100,6 +103,7 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
           setBasicConcept(data.basicConcept || '')
           setGgLink(data.gg_link || '')
           setIsPublished(data.isPublished !== undefined ? Boolean(data.isPublished) : true)
+          setSortOrder(data.sortOrder ? String(data.sortOrder) : '')
 
           let rawExamples: any[] = []
           if (typeof data.examples === 'string') {
@@ -214,6 +218,7 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
         )
       }
 
+      const parsedSortOrder = parseInt(sortOrder, 10)
       const payload = {
         title,
         grade,
@@ -221,7 +226,8 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
         basicConcept: processedBasicConcept,
         examples: processedDangToanList,
         gg_link: ggLink.trim(),
-        isPublished
+        isPublished,
+        ...(Number.isInteger(parsedSortOrder) && parsedSortOrder > 0 ? { sortOrder: parsedSortOrder } : {})
       }
 
       if (editId) {
@@ -260,6 +266,7 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
     setBasicConcept('')
     setGgLink('')
     setIsPublished(true)
+    setSortOrder('')
     setDangToanList([{ 
       id: Math.random().toString(36).substr(2, 9), 
       mathType: '', 
@@ -284,6 +291,7 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
       dangToanList,
       ggLink,
       isPublished,
+      sortOrder,
       setTitle,
       setGrade,
       setCategory,
@@ -291,6 +299,7 @@ export function LectureCreatorProvider({ children, editId }: { children: React.R
       setDangToanList,
       setGgLink,
       setIsPublished,
+      setSortOrder,
       validateAndSubmit,
       resetForm,
       removeDangToan,

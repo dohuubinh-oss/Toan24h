@@ -11,6 +11,7 @@ export interface GradeSelectionModalProps {
 }
 
 const GRADES = [
+  { id: '4', label: 'Khối 4' },
   { id: '5', label: 'Khối 5' },
   { id: '6', label: 'Khối 6' },
   { id: '7', label: 'Khối 7' },

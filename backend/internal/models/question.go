@@ -15,7 +15,7 @@ type Question struct {
 
 	GgDrive         string         `gorm:"type:text;column:gg_drive" json:"gg_drive"` // Link Google Drive gốc
 	BookName        string         `gorm:"-" json:"bookName,omitempty"`               // Backward compatibility
-	Cate            string         `gorm:"type:varchar(50);not null;default:'exam';index;index:idx_question_parent_grade_cate,priority:3" json:"cate"` // 'exam' or 'practice'
+	Cate            string         `gorm:"type:varchar(50);not null;default:'exam';index;index:idx_question_parent_grade_cate,priority:3" json:"cate"` // 'exam', 'practice', or 'theory'
 	TypeQuestion    string         `gorm:"type:varchar(20);not null" json:"typeQuestion"` // 'group', 'single'
 	Content         string         `gorm:"type:text;not null" json:"content"`
 	DiagramSvg      string         `gorm:"type:text;column:diagram_svg" json:"diagram_svg,omitempty"` // Hình vẽ minh họa SVG hoặc URL ảnh

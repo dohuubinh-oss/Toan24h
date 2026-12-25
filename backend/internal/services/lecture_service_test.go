@@ -15,11 +15,19 @@ type mockLectureRepository struct {
 	GetAllLecturesFunc     func(ctx context.Context, publishedOnly bool) ([]models.Lecture, error)
 	GetLectureByIDFunc     func(ctx context.Context, id string) (*models.Lecture, error)
 	DeleteLectureFunc      func(ctx context.Context, id string) error
+	MoveLectureFunc        func(ctx context.Context, id string, direction string) error
 }
 
 func (m *mockLectureRepository) DeleteLecture(ctx context.Context, id string) error {
 	if m.DeleteLectureFunc != nil {
 		return m.DeleteLectureFunc(ctx, id)
+	}
+	return nil
+}
+
+func (m *mockLectureRepository) MoveLecture(ctx context.Context, id string, direction string) error {
+	if m.MoveLectureFunc != nil {
+		return m.MoveLectureFunc(ctx, id, direction)
 	}
 	return nil
 }

@@ -56,3 +56,16 @@ func TestRunner_NilDBGuards(t *testing.T) {
 	_, err = migrations.Status(nil)
 	require.Error(t, err)
 }
+
+func TestSplitSQLStatements(t *testing.T) {
+	list, err := migrations.LoadMigrations()
+	require.NoError(t, err)
+
+	// 000001_initial_schema_guards.up.sql has 2 DO $$ ... END $$; blocks
+	stmts001 := migrations.SplitSQLStatements(list[0].UpSQL)
+	assert.Len(t, stmts001, 2)
+
+	// 000002_drop_referral_affiliate_columns.up.sql has 4 ALTER TABLE statements
+	stmts002 := migrations.SplitSQLStatements(list[1].UpSQL)
+	assert.Len(t, stmts002, 4)
+}

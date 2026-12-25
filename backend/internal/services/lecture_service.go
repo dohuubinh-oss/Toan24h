@@ -57,6 +57,7 @@ type CreateLectureRequest struct {
 	GgLink       string            `json:"gg_link"`
 	AuthorID     *string           `json:"authorId,omitempty"`
 	IsPublished  *bool             `json:"isPublished,omitempty"`
+	SortOrder    *int              `json:"sortOrder,omitempty"`
 }
 
 type PaginatedLectures struct {
@@ -75,6 +76,7 @@ type LectureService interface {
 	GetAllLectures(ctx context.Context, publishedOnly bool) ([]models.Lecture, error)
 	GetLectureByID(ctx context.Context, id string) (*models.Lecture, error)
 	DeleteLecture(ctx context.Context, id string) error
+	MoveLecture(ctx context.Context, id string, direction string) error
 }
 
 type lectureService struct {
@@ -212,6 +214,11 @@ func (s *lectureService) CreateLecture(ctx context.Context, req CreateLectureReq
 		isPublished = *req.IsPublished
 	}
 
+	sortOrder := 0
+	if req.SortOrder != nil && *req.SortOrder > 0 {
+		sortOrder = *req.SortOrder
+	}
+
 	// Mapping DTO to Model
 	lecture := &models.Lecture{
 		ID:           lectureID,
@@ -223,6 +230,7 @@ func (s *lectureService) CreateLecture(ctx context.Context, req CreateLectureReq
 		GgLink:       req.GgLink,
 		AuthorID:     authorUUID,
 		IsPublished:  isPublished,
+		SortOrder:    sortOrder,
 	}
 
 	return s.repo.CreateLecture(ctx, lecture)
@@ -265,6 +273,9 @@ func (s *lectureService) UpdateLecture(ctx context.Context, id string, req Creat
 	}
 	if req.IsPublished != nil {
 		lecture.IsPublished = *req.IsPublished
+	}
+	if req.SortOrder != nil && *req.SortOrder > 0 {
+		lecture.SortOrder = *req.SortOrder
 	}
 
 	return s.repo.UpdateLecture(ctx, lecture)
@@ -312,5 +323,9 @@ func (s *lectureService) GetLectureByID(ctx context.Context, id string) (*models
 
 func (s *lectureService) DeleteLecture(ctx context.Context, id string) error {
 	return s.repo.DeleteLecture(ctx, id)
+}
+
+func (s *lectureService) MoveLecture(ctx context.Context, id string, direction string) error {
+	return s.repo.MoveLecture(ctx, id, direction)
 }
 

@@ -2,12 +2,12 @@ export interface Question {
   id?: string;
   gg_drive?: string;
   book_name?: string;
-  cate?: 'exam' | 'practice';
+  cate?: 'exam' | 'practice' | 'theory';
   type_question: 'group' | 'single';
   shared_content?: string | null;
   diagram_svg?: string | null;
   content: string;
-  type: 'Trắc nghiệm' | 'Tự luận';
+  type: 'Trắc nghiệm' | 'Trả lời ngắn' | 'Tự luận';
   grade: number | string | null;
   topic: string;
   difficulty_level: 'Nhận biết' | 'Thông hiểu' | 'Vận dụng' | 'Vận dụng cao' | '';
