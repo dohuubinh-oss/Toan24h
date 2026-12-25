@@ -122,6 +122,7 @@ services:
     restart: unless-stopped
     networks:
       - toan24h_net
+    logging: *default-logging
 
 volumes:
   postgres_data:
