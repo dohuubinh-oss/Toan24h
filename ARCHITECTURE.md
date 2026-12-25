@@ -8,7 +8,7 @@ Tài liệu này mô tả kiến trúc tổng thể, quyết định công ngh�
 
 Hệ thống cung cấp nền tảng phục vụ 3 vai trò (Roles) chính:
 - **Admin**: Quản trị hệ thống, quản lý người dùng và cấu hình chung.
-- **Teacher (Giáo viên)**: Đóng góp câu hỏi (Question Bank), cấu hình và tạo đề thi thủ công, quản lý kỳ thi, theo dõi kết quả và xuất đề thi (PDF).
+- **Teacher (Giáo viên)**: Đóng góp câu hỏi (Question Bank), cấu hình và tạo đề thi thủ công, quản lý kỳ thi, theo dõi kết quả.
 - **Student (Học sinh)**: Đăng nhập, tham gia thi trực tuyến trên hệ thống, xem lại kết quả.
 
 **Các yêu cầu phi chức năng cốt lõi (Non-functional Requirements)**:
@@ -153,17 +153,33 @@ sequenceDiagram
 
 ## 6. Thiết kế các Module Cốt lõi khác
 
-### 6.1. Module Xuất PDF
-- **Yêu cầu**: Cần xuất đề thi ra file PDF để giáo viên in ấn.
-- **Giải pháp Kiến trúc**: Backend Go sẽ tạo ra bản HTML thuần chứa nội dung LaTeX. Sử dụng thư viện Headless Browser (`chromedp` trong Go hoặc 1 microservice Node.js Puppeteer siêu nhẹ) để render trang HTML thành PDF. File PDF có thể được lưu trữ tạm thời và trả URL về cho người dùng qua Nginx.
+### 6.1. Cấu trúc Database (Schema Thực tế)
+Quản lý thay đổi schema bằng **versioned SQL migrations** (`backend/migrations/` + `cmd/migrate`):
 
-### 6.2. Cấu trúc Database (Schema Sơ bộ)
-- `users`: (ID, Role, Username, PasswordHash)
-- `questions`: (ID, Content_LaTeX, Media_URL, Options_JSON, Correct_Option)
-- `exams`: (ID, Title, Config, State)
-- `exam_questions`: Bảng trung gian (Exam_ID, Question_ID)
-- `submissions`: (ID, Exam_ID, Student_ID, Score, Start_Time, Submit_Time)
-- `audit_logs`: (ID, Submission_ID, Event_Type, Meta_Data)
+**Nhóm Người dùng & Phân quyền:**
+- `users`: Thông tin tài khoản, vai trò (`admin`, `teacher`, `student`), khối lớp (`grade`), thông tin gói VIP, liên kết Google/Telegram, chuỗi ngày học (streak).
+- `deleted_account_promo_hashes`: Lưu hash định danh của tài khoản đã xóa (migration `000003`) để chống lạm dụng khuyến mãi.
+- `notifications`: Thông báo in-app gửi cho người dùng.
+- `xp_transactions`: Lịch sử cộng/trừ điểm kinh nghiệm (XP) của học sinh.
+
+**Nhóm Học tập & Thi cử:**
+- `lectures`: Bài giảng lý thuyết theo khối lớp, chuyên đề, dạng toán, có `sort_order` sắp xếp thứ tự lộ trình (migration `000004`).
+- `lecture_bookmarks`: Đánh dấu bài giảng yêu thích của học sinh.
+- `questions`: Ngân hàng câu hỏi (LaTeX, đáp án JSON, đáp án đúng, phân môn, độ khó, SVG hình vẽ).
+- `exams`: Đề thi và cấu hình phòng thi (`exam_questions` liên kết đề và câu hỏi).
+- `submissions`: Lượt làm bài, điểm số, thời gian bắt đầu/nộp bài, câu trả lời chi tiết (`QuestionAnswer`), kết quả chấm từng bước (`StepGradeResult`) và thông tin phúc khảo (`AppealInfo`) nhúng dạng JSON.
+- `audit_logs`: Nhật ký sự kiện chống gian lận (chuyển tab, mất focus, thoát fullscreen) được batch bulk-insert từ Redis Queue.
+
+**Nhóm Thanh toán & Khuyến mãi:**
+- `transactions`: Giao dịch thanh toán gói VIP qua PayOS / VietQR (mã đơn hàng, trạng thái, chữ ký HMAC).
+- `vouchers` & `voucher_usages`: Mã giảm giá / khuyến mãi và lịch sử sử dụng.
+
+**Nhóm AI & Tìm kiếm Ngữ nghĩa:**
+- `faq_documents`: Kho tri thức FAQ dùng `pgvector` cho tính năng RAG FAQ chat.
+
+### 6.2. Dữ liệu & Module Không nằm trong DB
+- **Ma trận đề thi (`exam_matrices`):** Lưu dưới dạng file JSON nhúng trực tiếp trong binary tại `backend/internal/data/exam_matrices/` (`embed.go`), phục vụ qua `exam_matrix_handler.go` và `exam_matrix_service.go`.
+- **Observability / Metrics:** Bộ đếm Prometheus in-memory tại `backend/internal/metrics/` và `backend/internal/middleware/metrics.go`.
 
 ### 6.3. Bảo mật (Security & Authorization)
 - Sử dụng **Stateless JWT** lưu trong **HttpOnly Cookie** để ngăn ngừa tấn công XSS.
