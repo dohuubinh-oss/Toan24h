@@ -8,6 +8,7 @@ import {
   ChevronRight, List, CheckCircle2 
 } from 'lucide-react'
 import { getBlogPosts, BlogPost, extractH1Headings } from '@/data/blogData'
+import { fetchPublishedBlogs } from '@/lib/blogApi'
 import MathText from '@/components/ui/MathText'
 import { useToast } from '@/components/ui/ToastProvider'
 import { ShortsPlaylistStage } from '@/components/blog/ShortsPlaylistStage'
@@ -23,8 +24,14 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
   const [isAdminOrTeacher, setIsAdminOrTeacher] = useState(false)
 
   useEffect(() => {
+    let active = true
     setPosts(getBlogPosts())
     setLoaded(true)
+    fetchPublishedBlogs({ limit: 100 })
+      .then((res) => {
+        if (active && res.data.length > 0) setPosts(res.data)
+      })
+      .catch(() => {})
 
     try {
       const getCookie = (name: string) => {
@@ -49,6 +56,9 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
       }
       setIsAdminOrTeacher(roleMatch)
     } catch (_) {}
+    return () => {
+      active = false
+    }
   }, [])
 
   const post = posts.find(p => p.slug === slug)

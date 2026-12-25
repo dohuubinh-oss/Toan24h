@@ -8,6 +8,7 @@ import {
   CheckCircle2, Tag, Mail, Layers, Edit3, PlusCircle, Play, ChevronRight, RefreshCw 
 } from 'lucide-react'
 import { getBlogPosts, BLOG_CATEGORIES, BlogPost } from '@/data/blogData'
+import { fetchPublishedBlogs } from '@/lib/blogApi'
 import { Pagination } from '@/components/ui/Pagination'
 import { getAvatarInitial } from '@/lib/utils'
 import HomeFooter from '@/components/home/HomeFooter'
@@ -23,7 +24,13 @@ export default function BlogListPage() {
   const ITEMS_PER_PAGE = 6
 
   useEffect(() => {
+    let active = true
     setPosts(getBlogPosts())
+    fetchPublishedBlogs({ limit: 100 })
+      .then((res) => {
+        if (active && res.data.length > 0) setPosts(res.data)
+      })
+      .catch(() => {})
 
     // Detect user role & auto-filter by grade for student role
     try {
@@ -51,6 +58,9 @@ export default function BlogListPage() {
       }
       setIsAdminOrTeacher(roleMatch)
     } catch (_) {}
+    return () => {
+      active = false
+    }
   }, [])
 
   // Lọc bài viết theo quyền hạn:
