@@ -3,26 +3,32 @@ package handlers
 import (
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/modeptrai/exam-model-backend/internal/services"
 	"github.com/modeptrai/exam-model-backend/internal/utils"
 )
 
-// ExtractAILecture handles multi-image lecture extraction using Gemini Vision
+// ExtractAILecture handles multi-image or text lecture extraction using Gemini
 func ExtractAILecture(c *gin.Context) {
 	form, err := c.MultipartForm()
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Không tìm thấy dữ liệu form ảnh"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Không tìm thấy dữ liệu form bài giảng"})
 		return
+	}
+
+	textContent := strings.TrimSpace(c.PostForm("text"))
+	if textVals, ok := form.Value["text"]; ok && len(textVals) > 0 && textContent == "" {
+		textContent = strings.TrimSpace(textVals[0])
 	}
 
 	files := form.File["files"]
 	if len(files) == 0 {
 		if singleFile, ok := form.File["file"]; ok && len(singleFile) > 0 {
 			files = singleFile
-		} else {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Vui lòng chọn ít nhất 1 ảnh bài giảng"})
+		} else if textContent == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Vui lòng chọn ít nhất 1 ảnh hoặc nhập văn bản dạng toán"})
 			return
 		}
 	}
@@ -79,7 +85,12 @@ func ExtractAILecture(c *gin.Context) {
 		paraphrase = c.PostForm("paraphrase") == "true"
 	}
 
-	jsonString, err := services.ExtractLectureFromImages(fileBytesList, mimeTypes, grade, paraphrase)
+	var jsonString string
+	if len(fileBytesList) == 0 && textContent != "" {
+		jsonString, err = services.ExtractLectureFromText(textContent, grade, paraphrase)
+	} else {
+		jsonString, err = services.ExtractLectureFromImages(fileBytesList, mimeTypes, grade, paraphrase)
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Bóc tách bài giảng thất bại: " + err.Error()})
 		return

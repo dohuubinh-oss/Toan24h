@@ -140,3 +140,29 @@ func RefineGeometryDiagram(c *gin.Context) {
 	})
 }
 
+// GenerateQuestionsByTopic generates math questions matching models.Question using Gemini AI
+// from a lecture's dangToan (problem type).
+func GenerateQuestionsByTopic(c *gin.Context) {
+	var req services.GenerateQuestionsByTopicRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Dữ liệu yêu cầu không hợp lệ"})
+		return
+	}
+	if err := req.Validate(); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	questions, fallbackNotice, err := services.GenerateQuestionsByTopic(c.Request.Context(), req)
+	if err != nil {
+		log.Printf("GenerateQuestionsByTopic error: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"questions":      questions,
+		"fallbackNotice": fallbackNotice,
+	})
+}
+

@@ -61,6 +61,49 @@ function CreateQuestionContent() {
   const searchParams = useSearchParams()
 
   useEffect(() => {
+    if (searchParams.get('from') !== 'ai-lecture') return
+    try {
+      const raw = sessionStorage.getItem('ai_generated_questions_draft')
+      if (!raw) return
+      const parsed = JSON.parse(raw)
+      if (!Array.isArray(parsed) || parsed.length === 0) return
+
+      const blocks: QuestionBlock[] = parsed.map((q: any) => ({
+        shared_content: '',
+        diagram_svg: null,
+        is_group: false,
+        questions: [{
+          content: q.content || '',
+          type: q.type || 'Trắc nghiệm',
+          type_question: 'single',
+          cate: q.cate || 'practice',
+          grade: Number(q.grade) || 8,
+          topic: q.topic || '',
+          difficulty_level: q.difficultyLevel || q.difficulty_level || 'Thông hiểu',
+          difficulty_point: Number(q.difficultyPoint ?? q.difficulty_point) || 2,
+          point: Number(q.point) || 1,
+          tags: Array.isArray(q.tags) ? q.tags : [],
+          options: Array.isArray(q.options) && q.options.length > 0 ? q.options : ['', '', '', ''],
+          correct_answer: q.correctAnswer || q.correct_answer || '',
+          solution_guide: q.solutionGuide || q.solution_guide || '',
+          hint: q.hint || '',
+          short_answer: q.quickSolveTips || q.shortAnswer || q.short_answer || '',
+          general_method: q.generalMethod || q.general_method || '',
+          mistakes: q.mistakes || ''
+        }]
+      }))
+
+      setQuestionBlocks(blocks)
+      setCurrentBlockIndex(0)
+      setCurrentQuestionIndex(0)
+      sessionStorage.removeItem('ai_generated_questions_draft')
+      toast.success(`Đã nạp ${blocks.length} câu hỏi từ AI. Thầy cô hãy kiểm tra và bấm Lưu!`)
+    } catch {
+      sessionStorage.removeItem('ai_generated_questions_draft')
+    }
+  }, [searchParams])
+
+  useEffect(() => {
     const id = searchParams.get('id')
     if (id) {
       setEditId(id)

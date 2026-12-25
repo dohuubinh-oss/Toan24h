@@ -93,7 +93,25 @@ func ParseAndProcessExtractedLecture(rawJson string, sourceImages []image.Image,
 
 // ExtractLectureFromImages calls Gemini Vision to extract math lecture types, methods and step-by-step examples.
 // If paraphrase is true, Gemini is instructed to change names, contexts, and numbers in example problems while preserving theory and methods.
+// ExtractLectureFromText extracts dangToan, methods, and example problems from raw text using Gemini.
+// It reuses the exact same JSON schema and formatting rules as image extraction.
+func ExtractLectureFromText(textContent string, targetGradeStr string, paraphrase ...bool) (string, error) {
+	doParaphrase := false
+	if len(paraphrase) > 0 {
+		doParaphrase = paraphrase[0]
+	}
+	return extractLectureWithContent(nil, nil, textContent, targetGradeStr, doParaphrase)
+}
+
 func ExtractLectureFromImages(files [][]byte, mimeTypes []string, targetGradeStr string, paraphrase ...bool) (string, error) {
+	doParaphrase := false
+	if len(paraphrase) > 0 {
+		doParaphrase = paraphrase[0]
+	}
+	return extractLectureWithContent(files, mimeTypes, "", targetGradeStr, doParaphrase)
+}
+
+func extractLectureWithContent(files [][]byte, mimeTypes []string, textContent string, targetGradeStr string, doParaphrase bool) (string, error) {
 	if utils.GlobalGeminiPool == nil || utils.GlobalGeminiPool.KeyCount() == 0 {
 		utils.InitGlobalGeminiPool()
 	}
@@ -132,10 +150,7 @@ func ExtractLectureFromImages(files [][]byte, mimeTypes []string, targetGradeStr
 		}
 	}
 
-	isParaphrase := false
-	if len(paraphrase) > 0 && paraphrase[0] {
-		isParaphrase = true
-	}
+	isParaphrase := doParaphrase
 
 	targetGradeInt := 0
 	if targetGradeStr != "" {
@@ -193,6 +208,7 @@ YÊU CẦU BÓC TÁCH & ĐỊNH DẠNG SƯ PHẠM NGHIÊM NGẶT:
    - Quan hệ hình học: \Delta ABC (tam giác), \parallel (song song), \perp (vuông góc).
    - Số thập phân tiếng Việt viết liền mạch dạng $2{,}5$.
 2. QUY TẮC TRÌNH BÀY PHƯƠNG PHÁP GIẢI ("methods[].solution"):
+   - Hãy viết ngắn gọn, súc tích, không dài dòng nhưng vẫn đảm bảo đủ ý và dễ hiểu.
    - Viết bằng văn phong sư phạm súc tích, mạch lạc, hiện đại, dễ hiểu.
    - TUYỆT ĐỐI KHÔNG viết thành một khối văn bản dính liền nhau.
    - Mỗi định lý, quy tắc hoặc bước giải phải cách nhau 2 dấu xuống dòng (\n\n). Dùng gạch đầu dòng ("- ") hoặc đánh số ("Bước 1: ", "Bước 2: ") rõ ràng.
@@ -214,7 +230,7 @@ YÊU CẦU BÓC TÁCH & ĐỊNH DẠNG SƯ PHẠM NGHIÊM NGẶT:
    - Trả về DUY NHẤT một mảng JSON thuần túy theo định dạng sau (tuyệt đối KHÔNG kèm markdown fences như ` + "```" + `json hay bất kỳ văn bản giải thích nào ngoài JSON):
 [
   {
-    "mathType": "Dạng 1. Tên dạng toán",
+    "mathType": "Tên dạng toán (KHÔNG lặp tiền tố 'Dạng 1:', 'Dạng 2.' ở đầu)",
     "methods": [
       {
         "methodName": "Phương pháp giải",
@@ -247,6 +263,11 @@ YÊU CẦU BÓC TÁCH & ĐỊNH DẠNG SƯ PHẠM NGHIÊM NGẶT:
 
 	parts := []map[string]interface{}{
 		{"text": prompt},
+	}
+	if strings.TrimSpace(textContent) != "" {
+		parts = append(parts, map[string]interface{}{
+			"text": "NỘI DUNG DẠNG TOÁN & VÍ DỤ MẪU DẠNG VĂN BẢN (Nếu có mục 'Lỗi sai học sinh hay mắc', hãy đưa vào trường 'tips' hoặc cuối 'solution'):\n\n" + textContent,
+		})
 	}
 
 	var sourceImages []image.Image

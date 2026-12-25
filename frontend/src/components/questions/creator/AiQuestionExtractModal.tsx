@@ -411,6 +411,7 @@ export default function AiQuestionExtractModal({
               <option value="8">Lớp 8 (Chương trình GDPT mới)</option>
               <option value="7">Lớp 7 (Chương trình GDPT mới)</option>
               <option value="6">Lớp 6 (Chương trình GDPT mới)</option>
+              <option value="4">Lớp 4 (Tiểu học)</option>
               <option value="5">Lớp 5 (Tiểu học)</option>
             </select>
           </div>

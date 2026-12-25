@@ -217,8 +217,23 @@ func EnsureMathDelimiters(s string) string {
 	return trimmed
 }
 
-// GradeAllowedTopics chứa danh sách các chuyên đề chuẩn hóa theo từng khối lớp từ Lớp 5 đến Lớp 9.
+// GradeAllowedTopics chứa danh sách các chuyên đề chuẩn hóa theo từng khối lớp từ Lớp 4 đến Lớp 9.
 var GradeAllowedTopics = map[int][]string{
+	4: {
+		"Số có nhiều chữ số và lớp triệu",
+		"Phép cộng, phép trừ, phép nhân, phép chia số tự nhiên",
+		"Biểu thức có chứa chữ và tính chất phép toán",
+		"Giải bài toán có ba bước tính",
+		"Tìm hai số khi biết tổng và hiệu",
+		"Dãy số tự nhiên và tìm số trung bình cộng",
+		"Góc nhọn, góc tù, góc bẹt và đo góc",
+		"Hai đường thẳng vuông góc, hai đường thẳng song song",
+		"Hình bình hành và hình thoi",
+		"Đơn vị đo khối lượng, diện tích và thời gian",
+		"Phân số và các phép tính với phân số",
+		"Làm quen với thống kê, biểu đồ cột và xác suất",
+		"Ôn tập",
+	},
 	9: {
 		"Phương trình bậc nhất hai ẩn",
 		"Hệ hai phương trình bậc nhất hai ẩn",
@@ -298,7 +313,7 @@ func NormalizeQuestionTopic(grade int, rawTopic string) string {
 	raw := strings.TrimSpace(rawTopic)
 
 	// Nếu grade không hợp lệ (ngoài 5..9), cố gắng tìm trong tất cả các lớp
-	if grade < 5 || grade > 9 {
+	if grade < 4 || grade > 9 {
 		for g := 9; g >= 5; g-- {
 			for _, allowed := range GradeAllowedTopics[g] {
 				if strings.EqualFold(raw, allowed) {
@@ -539,7 +554,7 @@ func ParseAndProcessExtractedBlocks(rawJson string, sourceImages []image.Image, 
 			if q.Grade == 0 && len(fallbackGrade) > 0 && fallbackGrade[0] > 0 {
 				q.Grade = fallbackGrade[0]
 			}
-			if q.Grade < 5 || q.Grade > 9 {
+			if q.Grade < 4 || q.Grade > 9 {
 				q.Grade = detectGradeFromTopic(q.Topic, fallbackGrade...)
 			}
 
@@ -962,7 +977,7 @@ func ExtractQuestionsFromImages(files [][]byte, mimeTypes []string, targetGradeS
 	}
 
 	gradeHint := ""
-	if targetGradeInt >= 5 && targetGradeInt <= 9 {
+	if targetGradeInt >= 4 && targetGradeInt <= 9 {
 		gradeHint = fmt.Sprintf("\nLƯU Ý KHỐI LỚP: Người dùng yêu cầu bóc tách câu hỏi cho LỚP %d. Bạn BẮT BUỘC đặt \"grade\": %d cho TẤT CẢ các câu hỏi và CHỈ ĐƯỢC CHỌN 1 \"topic\" duy nhất từ danh mục chủ đề của Lớp %d dưới đây.\n", targetGradeInt, targetGradeInt, targetGradeInt)
 	}
 
@@ -985,7 +1000,7 @@ Người dùng đã tích chọn "Làm mới số liệu, nhân vật & bối c�
 	}
 
 	topicsInstruction := ""
-	if targetGradeInt >= 5 && targetGradeInt <= 9 {
+	if targetGradeInt >= 4 && targetGradeInt <= 9 {
 		switch targetGradeInt {
 		case 9:
 			topicsInstruction = "HỆ THỐNG CHỦ ĐỀ CHUẨN LỚP 9 (BẮT BUỘC CHỌN 1 VÀ CHỈ 1 CHỦ ĐỀ CHÍNH XÁC PHÙ HỢP NHẤT, TUYỆT ĐỐI KHÔNG TỰ NGHĨ TÊN KHÁC):\n- Lớp 9: Phương trình bậc nhất hai ẩn, Hệ hai phương trình bậc nhất hai ẩn, Hàm số y = ax^2 (a khác 0), Đồ thị hàm số bậc hai đơn giản, Công thức nghiệm phương trình bậc hai, Định lý Viète và ứng dụng, Tỉ số lượng giác của góc nhọn, Hệ thức giữa cạnh và góc, Sự xác định đường tròn và vị trí tương đối, Góc với đường tròn (Góc nội tiếp, góc ở tâm), Hình trụ, Hình nón, Hình cầu"
@@ -1014,6 +1029,7 @@ Hãy đọc các trang ảnh đề thi đính kèm (theo thứ tự từ trang �
 %s
 
 QUY TẮC BÓC TÁCH VÀ TỰ ĐỘNG GIẢI TOÁN BẮT BUỘC CHO MỖI CÂU HỎI:
+0. VĂN PHONG TRÌNH BÀY: Hãy viết ngắn gọn, súc tích, không dài dòng nhưng vẫn đảm bảo đủ ý và dễ hiểu.
 1. "shared_content": Chuỗi nội dung dẫn chung (nếu là câu hỏi chùm) hoặc null (nếu là câu hỏi đơn lẻ).
 2. "type_question": string ('group' cho câu hỏi chùm | 'single' cho câu hỏi đơn).
    TUYỆT ĐỐI KHÔNG TẠO TRƯỜNG "is_group" TRONG ĐẦU RA JSON. Cấu trúc mỗi block CHỈ gồm đúng 3 trường: "shared_content", "type_question", "questions".
@@ -1045,7 +1061,7 @@ QUY TẮC BÓC TÁCH VÀ TỰ ĐỘNG GIẢI TOÁN BẮT BUỘC CHO MỖI CÂU H
    - KHÔNG bao gồm các phương án lựa chọn A, B, C, D (các phương án phải đưa vào trường "options").
    - Mọi biểu thức/ký hiệu toán học BẮT BUỘC phải viết bằng LaTeX chuẩn ($...$ hoặc $$...$$) để hiển thị đẹp bằng KaTeX.
 5. "type": string (Chỉ chọn một trong hai: 'Trắc nghiệm' hoặc 'Tự luận'). (Nếu gặp câu trả lời ngắn điền số, chọn 'Tự luận' và điền đáp số vào 'correct_answer').
-6. "grade": int (Chỉ chọn một trong các số: 5, 6, 7, 8, 9).
+6. "grade": int (Chỉ chọn một trong các số: 4, 5, 6, 7, 8, 9).
 7. "topic": string (Tùy theo khối lớp và nội dung câu hỏi, chọn 1 và chỉ 1 chủ đề tương ứng lớp và phù hợp nhất trong danh mục chủ đề ở trên).
 8. "difficulty_level": string (Chỉ chọn một trong: 'Nhận biết', 'Thông hiểu', 'Vận dụng', 'Vận dụng cao').
 9. "difficulty_point": float (Từ 0.0 đến 10.0: Nhận biết = 2.5, Thông hiểu = 5.0, Vận dụng = 7.5, Vận dụng cao = 9.0).

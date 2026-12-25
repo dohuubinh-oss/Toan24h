@@ -38,6 +38,8 @@ export default function AiLectureExtractModal({
   description = 'Tự động nhận diện dạng toán, phương pháp giải và tự động giải chi tiết ví dụ mẫu',
   defaultGrade,
 }: AiLectureExtractModalProps) {
+  const [inputMode, setInputMode] = useState<'image' | 'text'>('image')
+  const [textInput, setTextInput] = useState('')
   const [images, setImages] = useState<ImageFileItem[]>([])
   const [selectedGrade, setSelectedGrade] = useState<string>(defaultGrade || '')
   const [isExtracting, setIsExtracting] = useState(false)
@@ -54,6 +56,8 @@ export default function AiLectureExtractModal({
     } else {
       images.forEach((item) => URL.revokeObjectURL(item.previewUrl))
       setImages([])
+      setTextInput('')
+      setInputMode('image')
       setSelectedGrade(defaultGrade || '')
       setIsParaphrase(true)
       setIsExtracting(false)
@@ -142,20 +146,31 @@ export default function AiLectureExtractModal({
       return
     }
 
-    if (images.length === 0) {
-      setErrorMessage('Vui lòng chọn ít nhất 1 ảnh bài giảng')
+    if (images.length === 0 && !textInput.trim()) {
+      setErrorMessage(
+        inputMode === 'text'
+          ? 'Vui lòng nhập nội dung văn bản dạng toán'
+          : 'Vui lòng chọn ít nhất 1 ảnh bài giảng'
+      )
       return
     }
 
     try {
       setIsExtracting(true)
-      setStatusMessage('Đang tải ảnh bài giảng lên máy chủ...')
+      setStatusMessage(
+        inputMode === 'text'
+          ? 'Đang gửi nội dung dạng toán lên máy chủ...'
+          : 'Đang tải ảnh bài giảng lên máy chủ...'
+      )
 
       const formData = new FormData()
       formData.append('grade', selectedGrade)
       images.forEach((item) => {
         formData.append('files', item.file)
       })
+      if (textInput.trim()) {
+        formData.append('text', textInput.trim())
+      }
       formData.append('paraphrase', isParaphrase ? 'true' : 'false')
 
       setStatusMessage('Gemini AI đang bóc tách Dạng toán, Phương pháp & giải chi tiết ví dụ mẫu...')
@@ -280,11 +295,72 @@ export default function AiLectureExtractModal({
               <option value="7">Lớp 7 (Chương trình GDPT mới)</option>
               <option value="6">Lớp 6 (Chương trình GDPT mới)</option>
               <option value="5">Lớp 5 (Tiểu học)</option>
+              <option value="4">Lớp 4 (Tiểu học)</option>
             </select>
           </div>
 
+          {/* Input Mode Tabs */}
+          <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button
+              type="button"
+              disabled={isExtracting}
+              onClick={() => {
+                setInputMode('image')
+                setErrorMessage(null)
+              }}
+              className={`flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                inputMode === 'image'
+                  ? 'bg-white text-primary shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Tải ảnh lên
+            </button>
+            <button
+              type="button"
+              disabled={isExtracting}
+              onClick={() => {
+                setInputMode('text')
+                setErrorMessage(null)
+              }}
+              className={`flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                inputMode === 'text'
+                  ? 'bg-white text-primary shadow-sm'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Nhập văn bản
+            </button>
+          </div>
+
+          {inputMode === 'text' && (
+            <div className="space-y-2">
+              <label
+                htmlFor="ai-lecture-text-input"
+                className="text-xs sm:text-sm font-bold text-slate-700 block"
+              >
+                Dán nội dung Dạng toán &amp; Ví dụ mẫu
+              </label>
+              <textarea
+                id="ai-lecture-text-input"
+                rows={8}
+                disabled={isExtracting}
+                value={textInput}
+                onChange={(e) => {
+                  setTextInput(e.target.value)
+                  if (errorMessage) setErrorMessage(null)
+                }}
+                placeholder={'VD:\nDạng 1: Đọc, viết số tự nhiên và xác định hàng, lớp\nPhương pháp giải: ...\nVí dụ minh họa: ...\nLỗi sai học sinh hay mắc: ...'}
+                className="w-full rounded-xl border border-slate-200 bg-white p-3 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:opacity-50 resize-y"
+              />
+              <p className="text-[11px] text-slate-500">
+                AI sẽ tự động bóc tách dạng toán, phương pháp giải, tự giải chi tiết ví dụ mẫu và đưa &ldquo;Lỗi sai học sinh hay mắc&rdquo; vào phần mẹo / lưu ý.
+              </p>
+            </div>
+          )}
+
           {/* Upload Dropzone */}
-          <div className="space-y-2">
+          <div className={inputMode === 'image' ? 'space-y-2' : 'hidden'}>
             <div className="flex items-center justify-between">
               <label
                 htmlFor="ai-lecture-files"
