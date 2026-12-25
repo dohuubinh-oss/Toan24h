@@ -4,8 +4,20 @@ import (
 	"log"
 	"time"
 
+	"github.com/modeptrai/exam-model-backend/internal/metrics"
 	"github.com/sony/gobreaker"
 )
+
+func stateToMetric(s gobreaker.State) float64 {
+	switch s {
+	case gobreaker.StateHalfOpen:
+		return 1
+	case gobreaker.StateOpen:
+		return 2
+	default:
+		return 0
+	}
+}
 
 var AIBreaker *gobreaker.CircuitBreaker
 var TelegramBreaker *gobreaker.CircuitBreaker
@@ -20,9 +32,12 @@ func init() {
 		return counts.ConsecutiveFailures >= 5
 	}
 	aiSt.OnStateChange = func(name string, from gobreaker.State, to gobreaker.State) {
+		metrics.CircuitBreakerState.WithLabelValues(name).Set(stateToMetric(to))
+		metrics.CircuitBreakerStateChangesTotal.WithLabelValues(name, from.String(), to.String()).Inc()
 		log.Printf("Circuit Breaker '%s' state changed from %s to %s\n", name, from, to)
 	}
 	AIBreaker = gobreaker.NewCircuitBreaker(aiSt)
+	metrics.CircuitBreakerState.WithLabelValues(aiSt.Name).Set(0)
 
 	var teleSt gobreaker.Settings
 	teleSt.Name = "Telegram-API"
@@ -33,9 +48,12 @@ func init() {
 		return counts.ConsecutiveFailures >= 3
 	}
 	teleSt.OnStateChange = func(name string, from gobreaker.State, to gobreaker.State) {
+		metrics.CircuitBreakerState.WithLabelValues(name).Set(stateToMetric(to))
+		metrics.CircuitBreakerStateChangesTotal.WithLabelValues(name, from.String(), to.String()).Inc()
 		log.Printf("Circuit Breaker '%s' state changed from %s to %s\n", name, from, to)
 	}
 	TelegramBreaker = gobreaker.NewCircuitBreaker(teleSt)
+	metrics.CircuitBreakerState.WithLabelValues(teleSt.Name).Set(0)
 }
 
 // ExecuteWithRetry is a simple wrapper for retry logic, can be used inside or outside circuit breaker

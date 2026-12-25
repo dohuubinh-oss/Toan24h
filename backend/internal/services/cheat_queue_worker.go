@@ -271,11 +271,35 @@ func ProcessCheatEventBatch(ctx context.Context, db *gorm.DB, events []CheatEven
 	return nil
 }
 
+func flushCheatEventBatches(db *gorm.DB, maxBatch int) {
+	drainCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	for {
+		batch, err := PopCheatEventBatch(drainCtx, maxBatch)
+		if err != nil {
+			log.Printf("[CheatWorker] pop batch error: %v", err)
+			return
+		}
+		if len(batch) == 0 {
+			return
+		}
+		if procErr := ProcessCheatEventBatch(drainCtx, db, batch); procErr != nil {
+			log.Printf("[CheatWorker] process batch error (%d events): %v", len(batch), procErr)
+		}
+		if len(batch) < maxBatch {
+			return
+		}
+	}
+}
+
 // StartCheatEventWorkers launches the background ticker that drains Redis cheat events into PostgreSQL in batches.
-func StartCheatEventWorkers(db *gorm.DB, flushInterval time.Duration, maxBatch int) {
+func StartCheatEventWorkers(ctx context.Context, wg *sync.WaitGroup, db *gorm.DB, flushInterval time.Duration, maxBatch int) {
 	if db == nil {
 		log.Println("[CheatWorker] skipped: DB is nil")
 		return
+	}
+	if ctx == nil {
+		ctx = context.Background()
 	}
 	if flushInterval <= 0 {
 		flushInterval = 2 * time.Second
@@ -286,29 +310,25 @@ func StartCheatEventWorkers(db *gorm.DB, flushInterval time.Duration, maxBatch i
 
 	cheatWorkerOnce.Do(func() {
 		log.Printf("[CheatWorker] started batch worker (interval=%s, maxBatch=%d)", flushInterval, maxBatch)
+		if wg != nil {
+			wg.Add(1)
+		}
 		go func() {
+			if wg != nil {
+				defer wg.Done()
+			}
 			ticker := time.NewTicker(flushInterval)
 			defer ticker.Stop()
 
-			for range ticker.C {
-				drainCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-				for {
-					batch, err := PopCheatEventBatch(drainCtx, maxBatch)
-					if err != nil {
-						log.Printf("[CheatWorker] pop batch error: %v", err)
-						break
-					}
-					if len(batch) == 0 {
-						break
-					}
-					if procErr := ProcessCheatEventBatch(drainCtx, db, batch); procErr != nil {
-						log.Printf("[CheatWorker] process batch error (%d events): %v", len(batch), procErr)
-					}
-					if len(batch) < maxBatch {
-						break
-					}
+			for {
+				select {
+				case <-ctx.Done():
+					log.Println("[CheatWorker] flushing remaining cheat events before shutdown...")
+					flushCheatEventBatches(db, maxBatch)
+					return
+				case <-ticker.C:
+					flushCheatEventBatches(db, maxBatch)
 				}
-				cancel()
 			}
 		}()
 	})

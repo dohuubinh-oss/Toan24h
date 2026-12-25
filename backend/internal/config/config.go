@@ -22,6 +22,7 @@ type AppConfig struct {
 	PayOSClientID    string
 	PayOSAPIKey      string
 	PayOSChecksumKey string
+	EnableVIP        bool
 }
 
 
@@ -74,6 +75,7 @@ func LoadConfig() error {
 	payosClientID := os.Getenv("PAYOS_CLIENT_ID")
 	payosAPIKey := os.Getenv("PAYOS_API_KEY")
 	payosChecksumKey := os.Getenv("PAYOS_CHECKSUM_KEY")
+	enableVIP := os.Getenv("ENABLE_VIP") == "true"
 
 	Env = &AppConfig{
 		Port:             port,
@@ -90,6 +92,7 @@ func LoadConfig() error {
 		PayOSClientID:    payosClientID,
 		PayOSAPIKey:      payosAPIKey,
 		PayOSChecksumKey: payosChecksumKey,
+		EnableVIP:        enableVIP,
 	}
 	return nil
 }

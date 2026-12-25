@@ -6,9 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/modeptrai/exam-model-backend/internal/config"
 	"github.com/modeptrai/exam-model-backend/internal/handlers"
+	"github.com/modeptrai/exam-model-backend/internal/metrics"
 	"github.com/modeptrai/exam-model-backend/internal/middleware"
 	"github.com/modeptrai/exam-model-backend/internal/repository"
 	"github.com/modeptrai/exam-model-backend/internal/services"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 // SetupRouter thiết lập toàn bộ Endpoint API cho ứng dụng
@@ -17,6 +19,9 @@ func SetupRouter() *gin.Engine {
 
 	// Thiết lập danh sách Proxy đáng tin cậy (ngăn IP spoofing qua X-Forwarded-For)
 	_ = r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+
+	// Prometheus HTTP latency & request count middleware
+	r.Use(middleware.MetricsMiddleware())
 
 	// Cấu hình CORS an toàn
 	r.Use(func(c *gin.Context) {
@@ -51,6 +56,15 @@ func SetupRouter() *gin.Engine {
 	})
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "UP"})
+	})
+	promHandler := promhttp.Handler()
+	r.GET("/metrics", func(c *gin.Context) {
+		if config.RedisClient != nil {
+			if n, err := config.RedisClient.LLen(c.Request.Context(), services.CheatEventsQueueKey).Result(); err == nil {
+				metrics.CheatQueueLength.Set(float64(n))
+			}
+		}
+		promHandler.ServeHTTP(c.Writer, c.Request)
 	})
 
 	// Phục vụ các file tĩnh (ảnh đã upload) với bảo mật chống path traversal và Cache-Control thông minh
@@ -196,11 +210,14 @@ func SetupRouter() *gin.Engine {
 			// Questions admin
 			staff.POST("/questions/bulk", handlers.BulkCreateQuestions)
 			staff.POST("/questions/extract-ai", middleware.RateLimiter(10, time.Minute, "extract-ai-q"), handlers.ExtractAIQuestions)
+			staff.POST("/questions/generate-by-topic", middleware.RateLimiter(10, time.Minute, "gen-ai-q"), handlers.GenerateQuestionsByTopic)
 			staff.POST("/questions/refine-diagram-svg", handlers.RefineGeometryDiagram)
 			staff.PUT("/questions/:id", handlers.UpdateQuestion)
 			staff.DELETE("/questions/:id", handlers.DeleteQuestion)
 
 			// Exams admin
+			staff.GET("/exams/matrices", handlers.ListExamMatrices)
+			staff.POST("/exams/generate-from-matrix", handlers.GenerateExamFromMatrix)
 			staff.POST("/exams", handlers.CreateExam)
 			staff.PUT("/exams/:id", handlers.UpdateExam)
 			staff.POST("/exams/:id/check-orphans", handlers.CheckOrphanQuestions)
@@ -210,6 +227,7 @@ func SetupRouter() *gin.Engine {
 			staff.POST("/lectures", lectureHandler.CreateLecture)
 			staff.POST("/lectures/extract-ai", middleware.RateLimiter(10, time.Minute, "extract-ai-lec"), handlers.ExtractAILecture)
 			staff.PUT("/lectures/:id", lectureHandler.UpdateLecture)
+			staff.PATCH("/lectures/:id/move", lectureHandler.MoveLecture)
 			staff.DELETE("/lectures/:id", lectureHandler.DeleteLecture)
 
 			// Appeals admin

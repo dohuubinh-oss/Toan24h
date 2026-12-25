@@ -90,8 +90,17 @@ func PromoteStudentGrades(db *gorm.DB) (int64, error) {
 		}
 		totalPromoted += res5.RowsAffected
 
-		log.Printf("[GRADE PROMOTION] Successfully promoted %d students: L9->TN(%d), L8->9(%d), L7->8(%d), L6->7(%d), L5->6(%d)",
-			totalPromoted, res9.RowsAffected, res8.RowsAffected, res7.RowsAffected, res6.RowsAffected, res5.RowsAffected)
+		// 6. Lớp 4 -> 5
+		res4 := tx.Model(&models.User{}).
+			Where("role = ? AND grade = ?", "student", "4").
+			Update("grade", "5")
+		if res4.Error != nil {
+			return res4.Error
+		}
+		totalPromoted += res4.RowsAffected
+
+		log.Printf("[GRADE PROMOTION] Successfully promoted %d students: L9->TN(%d), L8->9(%d), L7->8(%d), L6->7(%d), L5->6(%d), L4->5(%d)",
+			totalPromoted, res9.RowsAffected, res8.RowsAffected, res7.RowsAffected, res6.RowsAffected, res5.RowsAffected, res4.RowsAffected)
 
 		return nil
 	})
@@ -113,14 +122,23 @@ func RunAnnualGradePromotionJob(ctx context.Context, db *gorm.DB, locker CronLoc
 }
 
 // StartAnnualGradePromotionCronJob khởi chạy cronjob tự động lên lớp cho học sinh vào 00:00:00 ngày 25/5 hàng năm
-func StartAnnualGradePromotionCronJob(db *gorm.DB) {
+func StartAnnualGradePromotionCronJob(ctx context.Context, wg *sync.WaitGroup, db *gorm.DB) {
 	if db == nil {
 		log.Println("[CRONJOB ERROR] StartAnnualGradePromotionCronJob skipped: db is nil")
 		return
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 
 	annualGradePromotionOnce.Do(func() {
+		if wg != nil {
+			wg.Add(1)
+		}
 		go func() {
+			if wg != nil {
+				defer wg.Done()
+			}
 			loc := VietnamLocation()
 
 			for {
@@ -129,10 +147,12 @@ func StartAnnualGradePromotionCronJob(db *gorm.DB) {
 				waitDuration := targetTime.Sub(now)
 
 				log.Printf("[CRONJOB] Next annual grade promotion scheduled in %v (at %v)\n", waitDuration, targetTime)
-				time.Sleep(waitDuration)
+				if !sleepWithContext(ctx, waitDuration) {
+					return
+				}
 
 				log.Println("[CRONJOB] Executing annual grade promotion on May 25...")
-				executed, err := RunAnnualGradePromotionJob(context.Background(), db, DefaultCronLocker(), time.Now())
+				executed, err := RunAnnualGradePromotionJob(ctx, db, DefaultCronLocker(), time.Now())
 				if err != nil {
 					log.Printf("[CRONJOB ERROR] Failed to promote student grades: %v\n", err)
 				} else if !executed {
@@ -142,7 +162,9 @@ func StartAnnualGradePromotionCronJob(db *gorm.DB) {
 				}
 
 				// Sleep 1 ngày để tránh trigger lặp trong cùng một ngày 25/5
-				time.Sleep(24 * time.Hour)
+				if !sleepWithContext(ctx, 24*time.Hour) {
+					return
+				}
 			}
 		}()
 	})

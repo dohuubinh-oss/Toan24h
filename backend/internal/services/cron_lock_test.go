@@ -235,7 +235,7 @@ func TestPeriodLockKeys_UseExpectedFormatsInVietnamTime(t *testing.T) {
 
 func TestStartCronJobs_NilDBDoesNotPanic(t *testing.T) {
 	assert.NotPanics(t, func() {
-		StartCronJobs(nil)
+		StartCronJobs(context.Background(), nil, nil)
 	})
 }
 

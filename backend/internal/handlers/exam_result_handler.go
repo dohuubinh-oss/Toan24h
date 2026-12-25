@@ -180,7 +180,7 @@ func SubmitExam(c *gin.Context) {
 	
 	hasEssay := false
 	for _, q := range allQuestions {
-		if q.Type == "Tự luận" {
+		if q.Type == "Tự luận" || q.Type == "Trả lời ngắn" {
 			hasEssay = true
 			break
 		}
@@ -204,22 +204,22 @@ func SubmitExam(c *gin.Context) {
 	})
 }
 
-// ProcessExamGrading processes the grading for a submission synchronously. 
-// It is intended to be called by the background grading workers.
-func ProcessExamGrading(submissionID uuid.UUID) {
+// ProcessExamGrading processes the grading for a submission synchronously.
+// Returning an error allows the background worker to retry transient failures or move to DLQ.
+func ProcessExamGrading(submissionID uuid.UUID) error {
 	var submission models.Submission
 	if err := config.DB.First(&submission, "id = ?", submissionID).Error; err != nil {
-		return
+		return fmt.Errorf("load submission %s: %w", submissionID, err)
 	}
 
 	var answersMap map[string]models.QuestionAnswer
 	if err := json.Unmarshal(submission.AnswersJSON, &answersMap); err != nil {
-		return
+		return fmt.Errorf("unmarshal answers for submission %s: %w", submissionID, err)
 	}
 
 	var exam models.Exam
 	if err := config.DB.First(&exam, "id = ?", submission.ExamID).Error; err != nil {
-		return
+		return fmt.Errorf("load exam %s: %w", submission.ExamID, err)
 	}
 
 	var allQuestions []models.Question
@@ -251,20 +251,29 @@ func ProcessExamGrading(submissionID uuid.UUID) {
 			}
 		}
 
-		if question.Type == "Tự luận" {
+		if question.Type == "Tự luận" || question.Type == "Trả lời ngắn" {
 			if ans.StudentAnswer == "" && ans.StudentDiagramURL == "" {
 				ans.Score = 0
 				ans.IsCorrect = false
 				ans.AIExplanation = "Không có câu trả lời."
 				answersMap[qID] = ans
 			} else {
-				hasDiagram := ans.StudentDiagramURL != "" || strings.Contains(strings.ToLower(question.Content), "vẽ hình") || strings.Contains(strings.ToLower(question.Content), "hình vẽ") || strings.Contains(strings.ToLower(question.SolutionGuide), "hình vẽ")
+				hasDiagram := question.Type == "Tự luận" && (ans.StudentDiagramURL != "" || strings.Contains(strings.ToLower(question.Content), "vẽ hình") || strings.Contains(strings.ToLower(question.Content), "hình vẽ") || strings.Contains(strings.ToLower(question.SolutionGuide), "hình vẽ"))
+				maxScore := float64(question.DifficultyPoint)
+				if question.Type == "Trả lời ngắn" {
+					if question.Point > 0 {
+						maxScore = float64(question.Point)
+					} else {
+						maxScore = 1
+					}
+				}
 				essayQuestions = append(essayQuestions, services.EssayBatchQuestionItem{
 					QuestionID:        qID,
+					QuestionType:      question.Type,
 					QuestionContent:   question.Content,
 					CorrectAnswer:     question.CorrectAnswer,
 					SolutionGuide:     question.SolutionGuide,
-					MaxScore:          float64(question.DifficultyPoint),
+					MaxScore:          maxScore,
 					StudentAnswer:     ans.StudentAnswer,
 					StudentDiagramURL: ans.StudentDiagramURL,
 					HasDiagram:        hasDiagram,
@@ -313,32 +322,31 @@ func ProcessExamGrading(submissionID uuid.UUID) {
 			Questions:    essayQuestions,
 		}
 		essayResp, err := services.GradeEssayBatchWithGemini(essayInput)
-		if err == nil && essayResp != nil {
-			submission.OverallEssayFeedback = essayResp.OverallEssayFeedback
-			for _, res := range essayResp.QuestionResults {
-				ans := answersMap[res.QuestionID]
-				ans.Score = res.Score
-				ans.MaxScore = res.MaxScore
-				ans.IsCorrect = res.IsCorrect
-				ans.AIExplanation = res.Explanation
-				ans.ErrorLocation = res.ErrorLocation
-				ans.DeductionReason = res.DeductionReason
-				ans.StepResults = res.StepResults
-				ans.IsAlternativeMethod = res.IsAlternativeMethod
-				if res.DiagramResult != nil {
-					ans.DiagramResult = res.DiagramResult
-					if ans.DiagramResult.StudentDiagramURL == "" {
-						ans.DiagramResult.StudentDiagramURL = ans.StudentDiagramURL
-					}
-					if res.DiagramResult.IsCorrect {
-						totalScore += res.DiagramResult.Score
-					}
+		if err != nil || essayResp == nil {
+			return fmt.Errorf("batch essay grading failed for submission %s: %w", submissionID, err)
+		}
+		submission.OverallEssayFeedback = essayResp.OverallEssayFeedback
+		for _, res := range essayResp.QuestionResults {
+			ans := answersMap[res.QuestionID]
+			ans.Score = res.Score
+			ans.MaxScore = res.MaxScore
+			ans.IsCorrect = res.IsCorrect
+			ans.AIExplanation = res.Explanation
+			ans.ErrorLocation = res.ErrorLocation
+			ans.DeductionReason = res.DeductionReason
+			ans.StepResults = res.StepResults
+			ans.IsAlternativeMethod = res.IsAlternativeMethod
+			if res.DiagramResult != nil {
+				ans.DiagramResult = res.DiagramResult
+				if ans.DiagramResult.StudentDiagramURL == "" {
+					ans.DiagramResult.StudentDiagramURL = ans.StudentDiagramURL
 				}
-				totalScore += ans.Score
-				answersMap[res.QuestionID] = ans
+				if res.DiagramResult.IsCorrect {
+					totalScore += res.DiagramResult.Score
+				}
 			}
-		} else {
-			fmt.Printf("Batch essay grading failed: %v\n", err)
+			totalScore += ans.Score
+			answersMap[res.QuestionID] = ans
 		}
 	}
 
@@ -367,12 +375,17 @@ func ProcessExamGrading(submissionID uuid.UUID) {
 		}
 	}
 
-	updatedJSONBytes, _ := json.Marshal(answersMap)
+	updatedJSONBytes, err := json.Marshal(answersMap)
+	if err != nil {
+		return fmt.Errorf("marshal graded answers for submission %s: %w", submissionID, err)
+	}
 	submission.AnswersJSON = updatedJSONBytes
 	submission.TotalScore = totalScore
 	submission.Status = models.StatusGraded
 
-	config.DB.Save(&submission)
+	if err := config.DB.Save(&submission).Error; err != nil {
+		return fmt.Errorf("save graded submission %s: %w", submissionID, err)
+	}
 
 	if submission.UserID != nil {
 		var exam models.Exam
@@ -399,6 +412,8 @@ func ProcessExamGrading(submissionID uuid.UUID) {
 			go notifier.SendToUser(&user, msg)
 		}
 	}
+
+	return nil
 }
 
 func GetMyExamResults(c *gin.Context) {

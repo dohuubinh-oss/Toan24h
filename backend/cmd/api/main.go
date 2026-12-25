@@ -2,14 +2,18 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
+	"net/http"
 	"os"
+	"os/signal"
+	"sync"
+	"syscall"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/modeptrai/exam-model-backend/internal/config"
 	"github.com/modeptrai/exam-model-backend/internal/handlers"
-	"github.com/modeptrai/exam-model-backend/internal/models"
 	"github.com/modeptrai/exam-model-backend/internal/routes"
 	"github.com/modeptrai/exam-model-backend/internal/services"
 	"github.com/modeptrai/exam-model-backend/internal/utils"
@@ -34,63 +38,69 @@ func main() {
 		log.Fatalf("Database connection failed: %v", err)
 	}
 
-	// Khởi tạo mã khuyến mãi 1 tháng VIP cho học sinh mới có thời hạn tháng 10, 11, 12 năm 2026 (Hết hạn 31/12/2026)
-	voucherExpiresAt := time.Date(2026, 12, 31, 23, 59, 59, 0, time.Local)
-	var countVoucher int64
-	config.DB.Model(&models.Voucher{}).Where("code = ?", "CHAOMUNG1M").Count(&countVoucher)
-	if countVoucher == 0 {
-		config.DB.Create(&models.Voucher{
-			Code:       "CHAOMUNG1M",
-			FreeMonths: 1,
-			MaxUses:    0, // 0 = Không giới hạn lượt sử dụng
-			ExpiresAt:  &voucherExpiresAt,
-			IsActive:   true,
-		})
-	} else {
-		config.DB.Model(&models.Voucher{}).Where("code = ?", "CHAOMUNG1M").Update("expires_at", &voucherExpiresAt)
-	}
-
-	config.DB.Model(&models.Voucher{}).Where("code = ?", "VIP1THANG").Count(&countVoucher)
-	if countVoucher == 0 {
-		config.DB.Create(&models.Voucher{
-			Code:       "VIP1THANG",
-			FreeMonths: 1,
-			MaxUses:    0,
-			ExpiresAt:  &voucherExpiresAt,
-			IsActive:   true,
-		})
-	} else {
-		config.DB.Model(&models.Voucher{}).Where("code = ?", "VIP1THANG").Update("expires_at", &voucherExpiresAt)
-	}
-
-	// Đảm bảo các tài khoản admin/teacher có sẵn luôn được kích hoạt email
-	config.DB.Model(&models.User{}).Where("role IN ?", []string{"admin", "teacher"}).Update("is_verified", true)
-
 	// 3. Connect Redis (Fail Fast if error)
 	if err := config.ConnectRedis(config.Env.RedisURL); err != nil {
 		log.Fatalf("Redis connection failed: %v", err)
 	}
 
-	// 4. Start Background Cronjobs & Workers (chỉ chạy sau khi DB & Redis đã kết nối thành công)
-	services.StartCronJobs(config.DB)
-	services.StartVoucherCleanupWorker(config.DB, 30*24*time.Hour)
-	services.StartGradingWorkers(5, handlers.ProcessExamGrading)
-	services.StartCheatEventWorkers(config.DB, 2*time.Second, 100)
-	services.StartTelegramBotPoller(config.DB)
+	rootCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
+	var workersWG sync.WaitGroup
+
+	// 4. Start Background Cronjobs & Workers (chỉ chạy sau khi DB & Redis đã kết nối thành công)
+	services.StartCronJobs(rootCtx, &workersWG, config.DB)
+	services.StartVoucherCleanupWorker(rootCtx, &workersWG, config.DB, 30*24*time.Hour)
+	services.StartGradingWorkers(rootCtx, &workersWG, 5, handlers.ProcessExamGrading)
+	services.StartCheatEventWorkers(rootCtx, &workersWG, config.DB, 2*time.Second, 100)
+	services.StartTelegramBotPoller(rootCtx, &workersWG, config.DB)
+
+	workersWG.Add(1)
 	go func() {
+		defer workersWG.Done()
 		faqRag := services.NewFAQRagService(config.DB)
-		bgCtx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		bgCtx, cancel := context.WithTimeout(rootCtx, 2*time.Minute)
 		defer cancel()
-		if _, err := faqRag.BackfillMissingFAQEmbeddings(bgCtx); err != nil {
+		if _, err := faqRag.BackfillMissingFAQEmbeddings(bgCtx); err != nil && !errors.Is(err, context.Canceled) {
 			log.Printf("[FAQ RAG] Background backfill warning: %v", err)
 		}
 	}()
 
-	// 5. Khởi động Web Server (Gin)
+	// 5. Khởi động Web Server (Gin) với Graceful Shutdown
 	r := routes.SetupRouter()
-	log.Println("Server running on port 8080...")
-	if err := r.Run(":8080"); err != nil {
-		log.Fatalf("Server failed to start: %v", err)
+	srv := &http.Server{
+		Addr:    ":8080",
+		Handler: r,
 	}
+
+	go func() {
+		log.Println("Server running on port 8080...")
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Server failed to start: %v", err)
+		}
+	}()
+
+	<-rootCtx.Done()
+	log.Println("Shutdown signal received, draining HTTP server and background workers...")
+
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancelShutdown()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("HTTP server forced shutdown: %v", err)
+	}
+
+	workersDone := make(chan struct{})
+	go func() {
+		workersWG.Wait()
+		close(workersDone)
+	}()
+
+	select {
+	case <-workersDone:
+		log.Println("All background workers stopped cleanly.")
+	case <-time.After(15 * time.Second):
+		log.Println("Timed out waiting for background workers to stop.")
+	}
+
+	log.Println("Toan24h API Server exited.")
 }

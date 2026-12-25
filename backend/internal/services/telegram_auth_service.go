@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -233,24 +234,48 @@ type telegramUpdatesResponse struct {
 }
 
 // StartTelegramBotPoller listens for incoming /start login_<sessionId> messages from users
-func StartTelegramBotPoller(db *gorm.DB) {
+func StartTelegramBotPoller(ctx context.Context, wg *sync.WaitGroup, db *gorm.DB) {
 	botToken := os.Getenv("TELEGRAM_BOT_TOKEN")
 	if botToken == "" {
 		log.Println("[TelegramBot] TELEGRAM_BOT_TOKEN not configured, poller disabled")
 		return
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 
+	if wg != nil {
+		wg.Add(1)
+	}
 	go func() {
+		if wg != nil {
+			defer wg.Done()
+		}
 		log.Println("[TelegramBot] Starting background Telegram long poller for mobile login...")
 		client := &http.Client{Timeout: 35 * time.Second}
 		notifier := NewTelegramNotifier()
 		offset := 0
 
 		for {
+			if ctx.Err() != nil {
+				log.Println("[TelegramBot] Poller shutting down.")
+				return
+			}
+
 			url := fmt.Sprintf("https://api.telegram.org/bot%s/getUpdates?offset=%d&timeout=20", botToken, offset)
-			resp, err := client.Get(url)
+			req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+			if reqErr != nil {
+				return
+			}
+			resp, err := client.Do(req)
 			if err != nil {
-				time.Sleep(3 * time.Second)
+				if ctx.Err() != nil {
+					log.Println("[TelegramBot] Poller shutting down.")
+					return
+				}
+				if !sleepWithContext(ctx, 3*time.Second) {
+					return
+				}
 				continue
 			}
 
@@ -259,7 +284,9 @@ func StartTelegramBotPoller(db *gorm.DB) {
 			resp.Body.Close()
 
 			if err != nil || !updateResp.OK {
-				time.Sleep(3 * time.Second)
+				if !sleepWithContext(ctx, 3*time.Second) {
+					return
+				}
 				continue
 			}
 
@@ -307,7 +334,9 @@ func StartTelegramBotPoller(db *gorm.DB) {
 				}
 			}
 
-			time.Sleep(500 * time.Millisecond)
+			if !sleepWithContext(ctx, 500*time.Millisecond) {
+				return
+			}
 		}
 	}()
 }
