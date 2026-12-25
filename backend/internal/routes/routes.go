@@ -75,6 +75,7 @@ func SetupRouter() *gin.Engine {
 	lectureRepo := repository.NewLectureRepository(config.DB)
 	lectureService := services.NewLectureService(lectureRepo)
 	lectureHandler := handlers.NewLectureHandler(lectureService)
+	blogHandler := handlers.NewBlogHandler()
 	ocrHandler := handlers.NewOCRHandler()
 	mobileUploadHandler := handlers.NewMobileUploadHandler()
 
@@ -138,6 +139,10 @@ func SetupRouter() *gin.Engine {
 		v1.GET("/lectures", lectureHandler.GetAllLectures)
 		v1.GET("/lectures/grade/:grade", lectureHandler.GetLecturesByGrade)
 		v1.GET("/lectures/:id", lectureHandler.GetLectureByID)
+
+		// Read-only Public Blogs
+		v1.GET("/blogs", blogHandler.ListPublishedBlogs)
+		v1.GET("/blogs/:slug", blogHandler.GetPublishedBlogBySlug)
 
 		// Mobile QR Upload (điện thoại quét QR tải ảnh lên cho phiên đã tạo sẵn, giới hạn theo IP)
 		v1.POST("/mobile-upload/:sessionId", middleware.RateLimiter(10, time.Minute, "mobile-upload-ip"), mobileUploadHandler.UploadFromMobile)
@@ -229,6 +234,12 @@ func SetupRouter() *gin.Engine {
 			staff.PUT("/lectures/:id", lectureHandler.UpdateLecture)
 			staff.PATCH("/lectures/:id/move", lectureHandler.MoveLecture)
 			staff.DELETE("/lectures/:id", lectureHandler.DeleteLecture)
+
+			// Blogs admin & teacher
+			staff.GET("/dashboard/blogs", blogHandler.ListAllBlogs)
+			staff.POST("/dashboard/blogs", blogHandler.CreateBlog)
+			staff.PUT("/dashboard/blogs/:id", blogHandler.UpdateBlog)
+			staff.DELETE("/dashboard/blogs/:id", blogHandler.DeleteBlog)
 
 			// Appeals admin
 			staff.GET("/appeals", handlers.GetAppeals)
