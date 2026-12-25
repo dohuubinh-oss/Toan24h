@@ -45,7 +45,8 @@ describe('LectureExamples', () => {
     ]
     render(<LectureExamples examples={validExamples as any} />)
     expect(screen.getByText('2. Phân tích bài tập mẫu')).toBeInTheDocument()
-    expect(screen.getByText('Dạng 1. Đơn thức')).toBeInTheDocument()
+    expect(screen.getByText('Dạng 1:')).toBeInTheDocument()
+    expect(screen.getByText('Đơn thức')).toBeInTheDocument()
     expect(screen.getByText('Phương pháp rút gọn')).toBeInTheDocument()
   })
 
@@ -65,7 +66,8 @@ describe('LectureExamples', () => {
       }
     ]
     render(<LectureExamples examples={newExamples as any} />)
-    expect(screen.getByText('Dạng 1. Nhận biết đa thức')).toBeInTheDocument()
+    expect(screen.getByText('Dạng 1:')).toBeInTheDocument()
+    expect(screen.getByText('Nhận biết đa thức')).toBeInTheDocument()
     expect(screen.getByText('Phương pháp phân tích')).toBeInTheDocument()
     expect(screen.getByText('Đa thức là tổng của đơn thức')).toBeInTheDocument()
   })
@@ -88,6 +90,7 @@ describe('LectureExamples', () => {
     const { container } = render(<LectureExamples examples={mathExamples as any} />)
     const katexElement = container.querySelector('.katex')
     expect(katexElement).toBeInTheDocument()
-    expect(screen.getByText(/Dạng 1\. Biểu thức/)).toBeInTheDocument()
+    expect(screen.getByText('Dạng 1:')).toBeInTheDocument()
+    expect(screen.getByText(/Biểu thức/)).toBeInTheDocument()
   })
 })

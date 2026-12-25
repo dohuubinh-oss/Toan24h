@@ -241,7 +241,7 @@ describe('CreateQuestionPage - Initial Default Blank Question', () => {
 
     // Verify QuestionSettingsSidebar is rendered
     expect(screen.getByText('Thiết lập câu hỏi')).toBeInTheDocument()
-    expect(screen.getByText('Tham khảo')).toBeInTheDocument()
+    expect(screen.getByText('Quy trình thông minh')).toBeInTheDocument()
   })
 
   it('allows adding another question block via Thêm câu button in floating action bar', () => {
