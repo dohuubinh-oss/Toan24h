@@ -1,0 +1,44 @@
+name: k6 Load Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Target API Base URL (e.g. https://staging-api.toan6789.vn)'
+        required: true
+        type: string
+      peak_vus:
+        description: 'Peak concurrent virtual users'
+        required: true
+        default: '1000'
+        type: string
+      exam_id:
+        description: 'Optional Exam UUID for authenticated exam + anti-cheat load'
+        required: false
+        default: ''
+        type: string
+      smoke:
+        description: 'Run short 20s smoke profile instead of full 3m spike'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  k6-spike-test:
+    name: Run k6 Spike Load Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run k6 exam spike test
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          PEAK_VUS: ${{ inputs.peak_vus }}
+          EXAM_ID: ${{ inputs.exam_id }}
+          AUTH_TOKEN: ${{ secrets.LOAD_TEST_AUTH_TOKEN }}
+          SMOKE: ${{ inputs.smoke }}
+        run: k6 run tests/load/exam-spike.js

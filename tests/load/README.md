@@ -10,7 +10,7 @@ brew install k6
 ## Chạy thử (Smoke / Spike)
 1. **Smoke nhanh (20 VUs) kiểm tra `/health`:**
    ```bash
-   k6 run -e BASE_URL=http://localhost:8080 -e PEAK_VUS=20 --duration 15s tests/load/exam-spike.js
+   k6 run -e BASE_URL=http://localhost:8080 -e PEAK_VUS=20 -e SMOKE=true tests/load/exam-spike.js
    ```
 
 2. **Spike Test 1,000 học sinh vào phòng thi:**

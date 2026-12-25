@@ -1,4 +1,4 @@
-.PHONY: dev-frontend dev-backend up down logs migrate-up migrate-down migrate-status test-e2e load-test sync-db sync-uploads sync-all push-db push-uploads push-all
+.PHONY: dev-frontend dev-backend up down logs migrate-up migrate-down migrate-status seed test-e2e load-test sync-db sync-uploads sync-all push-db push-uploads push-all
 
 up:
 	docker-compose up -d
@@ -23,6 +23,9 @@ migrate-down:
 
 migrate-status:
 	cd backend && go run ./cmd/migrate status
+
+seed:
+	cd backend && go run ./cmd/seed
 
 test-e2e:
 	cd frontend && npm run test:e2e

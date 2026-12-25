@@ -313,6 +313,20 @@ export default function TermsPage() {
                 </p>
               </div>
             </section>
+
+            <section>
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                9. Quy định về Xóa tài khoản &amp; Ưu đãi Người dùng mới (Luật BVDLCN 2025)
+              </h2>
+              <div className="space-y-3 text-slate-600 text-sm leading-relaxed">
+                <p>
+                  9.1. Người dùng có quyền yêu cầu xóa vĩnh viễn tài khoản và dữ liệu học tập bất kỳ lúc nào tại trang Cá nhân. Hệ thống phản hồi trong 02 ngày làm việc và hoàn tất xóa dữ liệu cá nhân trong tối đa 20 ngày theo Nghị định 356/2025/NĐ-CP (trừ chứng từ hóa đơn lưu tối thiểu 10 năm theo Luật Kế toán và Luật Quản lý thuế).
+                </p>
+                <p>
+                  9.2. Theo Điều 9 Luật Bảo vệ dữ liệu cá nhân 2025, hệ thống lưu giữ mã đối chiếu ẩn danh một chiều trong <strong>12 tháng</strong> kể từ ngày xóa tài khoản để ngăn chặn hành vi xóa và đăng ký lặp tài khoản nhằm hưởng nhiều lần chương trình ưu đãi dành riêng cho người dùng mới. Người dùng đã xóa tài khoản vẫn có quyền đăng ký lại bằng email đó, nhưng không được áp dụng lại gói dùng thử miễn phí hoặc mã ưu đãi tân thủ.
+                </p>
+              </div>
+            </section>
           </div>
         </div>
       </main>

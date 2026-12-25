@@ -163,6 +163,23 @@ export default function PrivacyPolicyPage() {
                 </div>
               </div>
             </section>
+
+            <section>
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                5. Chính sách Xóa tài khoản &amp; Chống gian lận ưu đãi (Luật BVDLCN 2025)
+              </h2>
+              <div className="space-y-3 text-slate-600 text-sm leading-relaxed">
+                <p>
+                  <strong>5.1. Dữ liệu bắt buộc xóa vĩnh viễn:</strong> Khi người dùng yêu cầu xóa tài khoản, hệ thống phản hồi trong tối đa <strong>02 ngày làm việc</strong> và xóa vĩnh viễn trong tối đa <strong>20 ngày</strong> (khoản 6 Điều 10 Nghị định 356/2025/NĐ-CP) đối với: địa chỉ email gốc, họ tên, ngày sinh, lớp học, lịch sử làm bài, bài luận/ảnh bài làm và dữ liệu hồ sơ nhận dạng AI.
+                </p>
+                <p>
+                  <strong>5.2. Dữ liệu lưu giữ theo luật chuyên ngành:</strong> Nếu tài khoản từng phát sinh giao dịch mua gói trả phí, dữ liệu hóa đơn điện tử và chứng từ kế toán được lưu giữ tối thiểu <strong>10 năm</strong> theo Luật Kế toán và Luật Quản lý thuế (khoản 2 Điều 14 &amp; Điều 19 Luật BVDLCN 2025).
+                </p>
+                <p>
+                  <strong>5.3. Mục đích chống gian lận ưu đãi người dùng mới (Điều 9 Luật BVDLCN 2025):</strong> Hệ thống lưu giữ mã đối chiếu ẩn danh một chiều (SHA-256, không thể phục hồi thành email gốc) trong thời hạn <strong>12 tháng</strong> kể từ ngày xóa tài khoản nhằm ngăn chặn hành vi xóa và đăng ký lặp tài khoản để hưởng nhiều lần ưu đãi dành riêng cho người dùng mới. Mã đối chiếu này không dùng để cấm đăng ký lại — bạn vẫn có thể dùng lại email đó để tạo tài khoản mới và sử dụng dịch vụ bình thường.
+                </p>
+              </div>
+            </section>
           </div>
         </div>
       </main>

@@ -1,4 +1,5 @@
 import { isValidStudyGrade, type VerifiedSession } from './serverAuth'
+import { isVipEnabled } from './featureFlags'
 
 export type GuardDecision =
   | { action: 'allow' }
@@ -80,7 +81,7 @@ export function evaluateRouteAccess(
     return { action: 'redirect', location: '/login', clearAuthCookies: true }
   }
 
-  if (isVipExpired(session, nowMs)) {
+  if (isVipEnabled() && isVipExpired(session, nowMs)) {
     if (
       pathname !== '/' &&
       pathname !== '/upgrade' &&

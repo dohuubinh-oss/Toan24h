@@ -13,14 +13,21 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080'
 const EXAM_ID = __ENV.EXAM_ID || ''
 const AUTH_TOKEN = __ENV.AUTH_TOKEN || ''
 const PEAK_VUS = Number(__ENV.PEAK_VUS || 1000)
+const IS_SMOKE = __ENV.SMOKE === 'true'
 
 export const options = {
-  stages: [
-    { duration: '30s', target: Math.min(100, PEAK_VUS) },
-    { duration: '1m', target: PEAK_VUS }, // Spike to 1,000 concurrent students
-    { duration: '1m', target: PEAK_VUS }, // Sustain peak load
-    { duration: '30s', target: 0 },       // Ramp down
-  ],
+  stages: IS_SMOKE
+    ? [
+        { duration: '5s', target: Math.min(20, PEAK_VUS) },
+        { duration: '10s', target: Math.min(20, PEAK_VUS) },
+        { duration: '5s', target: 0 },
+      ]
+    : [
+        { duration: '30s', target: Math.min(100, PEAK_VUS) },
+        { duration: '1m', target: PEAK_VUS }, // Spike to 1,000 concurrent students
+        { duration: '1m', target: PEAK_VUS }, // Sustain peak load
+        { duration: '30s', target: 0 },       // Ramp down
+      ],
   thresholds: {
     http_req_failed: ['rate<0.01'],     // < 1% error rate
     http_req_duration: ['p(95)<500'],   // 95% of requests under 500ms

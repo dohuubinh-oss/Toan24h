@@ -75,3 +75,122 @@ jobs:
           NEXT_PUBLIC_TELEGRAM_BOT_USERNAME: toan6789_bot
           JWT_SECRET: ci-build-placeholder-jwt-secret-32chars
         run: npm run build
+
+  frontend-e2e:
+    name: Frontend Playwright E2E
+    needs: frontend-quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build Next.js for E2E
+        env:
+          NEXT_PUBLIC_API_URL: https://api.toan6789.vn/api/v1
+          NEXT_PUBLIC_TELEGRAM_BOT_USERNAME: toan6789_bot
+          JWT_SECRET: ci-build-placeholder-jwt-secret-32chars
+        run: npm run build
+
+      - name: Run Playwright E2E tests
+        env:
+          CI: 'true'
+          JWT_SECRET: ci-build-placeholder-jwt-secret-32chars
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
+  load-smoke:
+    name: Backend k6 Smoke Load Test
+    needs: backend-quality
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15-alpine
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: secretpassword
+          POSTGRES_DB: toan24h
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U admin -d toan24h"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Build backend binaries
+        working-directory: backend
+        run: |
+          go build -o /tmp/migrate ./cmd/migrate
+          go build -o /tmp/seed ./cmd/seed
+          go build -o /tmp/api-server ./cmd/api
+
+      - name: Run migrations, seed, and start API server
+        env:
+          DB_DSN: host=127.0.0.1 user=admin password=secretpassword dbname=toan24h port=5432 sslmode=disable TimeZone=Asia/Ho_Chi_Minh
+          REDIS_URL: 127.0.0.1:6379
+          JWT_SECRET: ci-build-placeholder-jwt-secret-32chars
+          GIN_MODE: release
+        run: |
+          /tmp/migrate up
+          /tmp/seed
+          nohup /tmp/api-server > /tmp/api-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/health; then
+              echo "API server is healthy"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/api-server.log
+          exit 1
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run k6 smoke test
+        run: k6 run -e BASE_URL=http://127.0.0.1:8080 -e PEAK_VUS=20 -e SMOKE=true tests/load/exam-spike.js
+
+      - name: Dump API logs on failure
+        if: failure()
+        run: cat /tmp/api-server.log || true

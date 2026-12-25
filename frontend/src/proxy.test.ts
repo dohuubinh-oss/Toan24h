@@ -83,23 +83,29 @@ describe('proxy middleware security & grade guard', () => {
   })
 
   it('redirects to /upgrade when vipExpiresAt in JWT is expired even if userExpiresAt cookie is spoofed', () => {
-    const expiredToken = signJwt({
-      userId: 'stu-6',
-      role: 'student',
-      grade: '6',
-      vipExpiresAt: new Date(Date.now() - 86400_000).toISOString(),
-      tokenType: 'access',
-      exp: Math.floor(Date.now() / 1000) + 3600,
-    })
+    const prev = process.env.NEXT_PUBLIC_ENABLE_VIP
+    process.env.NEXT_PUBLIC_ENABLE_VIP = 'true'
+    try {
+      const expiredToken = signJwt({
+        userId: 'stu-6',
+        role: 'student',
+        grade: '6',
+        vipExpiresAt: new Date(Date.now() - 86400_000).toISOString(),
+        tokenType: 'access',
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      })
 
-    const req = makeRequest('/exams/lop/6', {
-      accessToken: expiredToken,
-      userRole: 'student',
-      userGrade: '6',
-      userExpiresAt: new Date(Date.now() + 86400_000).toISOString(),
-    })
-    const res = proxy(req)
-    expect(res.status).toBe(307)
-    expect(res.headers.get('location')).toBe('http://localhost:3000/upgrade')
+      const req = makeRequest('/exams/lop/6', {
+        accessToken: expiredToken,
+        userRole: 'student',
+        userGrade: '6',
+        userExpiresAt: new Date(Date.now() + 86400_000).toISOString(),
+      })
+      const res = proxy(req)
+      expect(res.status).toBe(307)
+      expect(res.headers.get('location')).toBe('http://localhost:3000/upgrade')
+    } finally {
+      process.env.NEXT_PUBLIC_ENABLE_VIP = prev
+    }
   })
 })

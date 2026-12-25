@@ -36,12 +36,18 @@ describe('evaluateRouteAccess', () => {
   })
 
   it('redirects expired student to /upgrade except on /upgrade itself', () => {
-    const expiredStudent: VerifiedSession = { ...student6, vipExpiresAt: pastVip }
-    expect(evaluateRouteAccess('/exams/lop/6', expiredStudent)).toEqual({
-      action: 'redirect',
-      location: '/upgrade',
-    })
-    expect(evaluateRouteAccess('/upgrade', expiredStudent)).toEqual({ action: 'allow' })
+    const prev = process.env.NEXT_PUBLIC_ENABLE_VIP
+    process.env.NEXT_PUBLIC_ENABLE_VIP = 'true'
+    try {
+      const expiredStudent: VerifiedSession = { ...student6, vipExpiresAt: pastVip }
+      expect(evaluateRouteAccess('/exams/lop/6', expiredStudent)).toEqual({
+        action: 'redirect',
+        location: '/upgrade',
+      })
+      expect(evaluateRouteAccess('/upgrade', expiredStudent)).toEqual({ action: 'allow' })
+    } finally {
+      process.env.NEXT_PUBLIC_ENABLE_VIP = prev
+    }
   })
 
   it('does not block teacher or admin by vipExpiresAt', () => {
