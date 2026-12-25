@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/modeptrai/exam-model-backend/internal/config"
 	"github.com/modeptrai/exam-model-backend/internal/models"
 	"github.com/modeptrai/exam-model-backend/internal/services"
 	"github.com/modeptrai/exam-model-backend/internal/utils"
@@ -61,6 +62,11 @@ type CreatePaymentRequest struct {
 }
 
 func (h *PaymentHandler) CreatePayment(c *gin.Context) {
+	if config.Env != nil && !config.Env.EnableVIP {
+		c.JSON(503, gin.H{"error": "Tính năng nâng cấp VIP hiện đang tạm đóng."})
+		return
+	}
+
 	userUUID, err := utils.GetUserID(c)
 	if err != nil {
 		c.JSON(401, gin.H{"error": "Unauthorized"})

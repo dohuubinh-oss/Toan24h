@@ -397,12 +397,17 @@ func (h *UserHandler) DeleteMyAccount(c *gin.Context) {
 			"overall_comprehension_feedback": "",
 		})
 
-	// 4. Thực hiện Hard Delete (xóa vật lý hoàn toàn khỏi CSDL) các dữ liệu liên quan
+	// 4. Lưu mã băm một chiều (SHA-256) của email trong 12 tháng để chống trục lợi ưu đãi người mới (Luật BVDLCN 2025)
+	if user.Email != "" {
+		_ = models.RecordDeletedAccountPromoHash(h.db, user.Email, time.Now())
+	}
+
+	// 5. Thực hiện Hard Delete (xóa vật lý hoàn toàn khỏi CSDL) các dữ liệu cá nhân & học tập
+	// Lưu ý: Không xóa bảng transactions (hóa đơn điện tử & chứng từ kế toán) theo Luật Kế toán & Luật Quản lý thuế (lưu tối thiểu 10 năm).
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.LectureBookmark{})
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.Notification{})
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.XPTransaction{})
 	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.VoucherUsage{})
-	h.db.Unscoped().Where("user_id = ?", userID).Delete(&models.Transaction{})
 
 	// 6. Xóa vật lý bản ghi người dùng (quét sạch họ tên, email, mật khẩu, tài khoản)
 	if err := h.db.Unscoped().Where("id = ?", userID).Delete(&models.User{}).Error; err != nil {

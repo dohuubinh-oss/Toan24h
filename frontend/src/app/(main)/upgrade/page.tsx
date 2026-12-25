@@ -14,6 +14,7 @@ import {
   HelpCircle,
 } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
+import { isVipEnabled } from '@/lib/featureFlags'
 import { toast } from '@/components/ui/ToastProvider'
 import PayOSPaymentModal, { PayOSPaymentData } from '@/components/payment/PayOSPaymentModal'
 import HomeFooter from '@/components/home/HomeFooter'
@@ -110,6 +111,40 @@ export default function UpgradePage() {
   // PayOS Modal state
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [paymentData, setPaymentData] = useState<PayOSPaymentData | null>(null)
+
+  if (!isVipEnabled()) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
+        <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-4">
+            <Sparkles className="w-4 h-4" />
+            Giai đoạn trải nghiệm miễn phí
+          </div>
+          <h1 className="text-3xl font-bold text-slate-900 mb-3">
+            Tất cả tính năng học tập đang được mở miễn phí
+          </h1>
+          <p className="text-slate-600 mb-8">
+            Hiện tại hệ thống chưa áp dụng thu phí hay nâng cấp tài khoản VIP. Bạn có thể tự do truy cập bài giảng, luyện tập và thi thử ngay.
+          </p>
+          <div className="flex items-center justify-center gap-3">
+            <Link
+              href="/student"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors"
+            >
+              Vào góc học tập
+            </Link>
+            <Link
+              href="/"
+              className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition-colors"
+            >
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
+        <HomeFooter />
+      </div>
+    )
+  }
 
   // Handle Payment Creation with Auth Check
   const handleCreatePayment = async (plan: Plan) => {

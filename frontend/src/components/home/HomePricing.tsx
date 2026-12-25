@@ -3,6 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { CheckCircle2, Sparkles, QrCode, Send, ShieldCheck, Zap } from 'lucide-react'
+import { isVipEnabled } from '@/lib/featureFlags'
 
 export interface HomePricingPlan {
   id: string
@@ -60,6 +61,9 @@ export const HOME_PRICING_PLANS: HomePricingPlan[] = [
 ]
 
 export default function HomePricing() {
+  if (!isVipEnabled()) {
+    return null
+  }
   return (
     <section id="pricing" className="py-20 bg-slate-50/50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">

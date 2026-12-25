@@ -215,7 +215,7 @@ describe('ProfilePage Component - Permanent Account Deletion', () => {
 
     // Expect modal with title and warning description
     expect(screen.getAllByText('Yêu cầu xóa tài khoản vĩnh viễn').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(/Thao tác này là xóa vật lý \(Hard delete\) và không thể khôi phục\./i)).toBeInTheDocument()
+    expect(screen.getByText(/Luật Bảo vệ dữ liệu cá nhân 2025/i)).toBeInTheDocument()
 
     // 2. DELETE /users/me response
     vi.mocked(api.apiFetch).mockResolvedValueOnce({

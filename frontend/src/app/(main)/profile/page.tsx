@@ -773,7 +773,12 @@ export default function ProfilePage() {
         onClose={() => !isDeletingAccount && setIsDeleteModalOpen(false)}
         onConfirm={handleDeleteAccount}
         title="Yêu cầu xóa tài khoản vĩnh viễn"
-        description="Bạn có chắc chắn muốn xóa tài khoản vĩnh viễn không? Hệ thống sẽ quét sạch toàn bộ họ tên, email và toàn bộ lịch sử hình ảnh bài tự luận bạn đã tải lên. Thao tác này là xóa vật lý (Hard delete) và không thể khôi phục."
+        description={
+          'Bạn có chắc chắn muốn xóa tài khoản? Theo Luật Bảo vệ dữ liệu cá nhân 2025:\n' +
+          '(1) Toàn bộ tài khoản và dữ liệu học tập (email gốc, họ tên, lớp học, lịch sử làm bài, bài tự luận/ảnh bài làm) sẽ bị xóa vĩnh viễn.\n' +
+          '(2) Chứng từ hóa đơn (nếu có) được lưu giữ tối thiểu 10 năm theo quy định của Luật Kế toán và Luật Quản lý thuế.\n' +
+          '(3) Một mã băm một chiều (không thể phục hồi thành email gốc) được lưu trong 12 tháng chỉ nhằm mục đích xác định điều kiện áp dụng ưu đãi người dùng mới (bạn vẫn có thể đăng ký lại bình thường).'
+        }
         confirmText={isDeletingAccount ? 'Đang xóa...' : 'Xác nhận xóa vĩnh viễn'}
         cancelText="Hủy bỏ"
         isDestructive={true}

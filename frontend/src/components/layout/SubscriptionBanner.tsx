@@ -3,14 +3,17 @@
 import React, { useEffect, useState } from 'react'
 import { AlertCircle, Clock } from 'lucide-react'
 import { useRouter, usePathname } from 'next/navigation'
+import { isVipEnabled } from '@/lib/featureFlags'
 
 export default function SubscriptionBanner({ hideVisuals = false }: { hideVisuals?: boolean }) {
+  const vipEnabled = isVipEnabled()
   const [daysRemaining, setDaysRemaining] = useState<number | null>(null)
   const [isExpired, setIsExpired] = useState(false)
   const router = useRouter()
   const pathname = usePathname()
 
   useEffect(() => {
+    if (!vipEnabled) return
     try {
       const userStr = localStorage.getItem('user')
       if (userStr) {
@@ -46,15 +49,20 @@ export default function SubscriptionBanner({ hideVisuals = false }: { hideVisual
     } catch (e) {
       console.error('Failed to parse user for subscription banner', e)
     }
-  }, [pathname])
+  }, [pathname, vipEnabled])
 
   useEffect(() => {
+    if (!vipEnabled) return
     // Trừ trang chủ ('/') và trang nâng cấp ('/upgrade') ra, khi vào bất kỳ trang nào cũng bị chuyển hướng sang /upgrade
     const allowedPages = ['/', '/upgrade', '/login', '/register', '/forgot-password']
     if (isExpired && !allowedPages.includes(pathname)) {
       router.push('/upgrade')
     }
-  }, [isExpired, pathname, router])
+  }, [isExpired, pathname, router, vipEnabled])
+
+  if (!vipEnabled) {
+    return null
+  }
 
   if (isExpired && !hideVisuals) {
     return (

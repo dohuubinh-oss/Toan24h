@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import UpgradePage from './page'
 import * as api from '@/lib/api'
 
@@ -23,9 +23,16 @@ vi.mock('@/lib/api', () => ({
 }))
 
 describe('UpgradePage Component (Terms & Legal Compliance)', () => {
+  const prevEnableVip = process.env.NEXT_PUBLIC_ENABLE_VIP
+
   beforeEach(() => {
     vi.clearAllMocks()
+    process.env.NEXT_PUBLIC_ENABLE_VIP = 'true'
     localStorage.setItem('user', JSON.stringify({ id: 'user-123', email: 'test@toan6789.vn' }))
+  })
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_ENABLE_VIP = prevEnableVip
   })
 
   it('renders terms and refund policy checkbox and education tax disclaimer', () => {

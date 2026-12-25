@@ -94,8 +94,13 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	var userExpiresAt *time.Time
 	if voucher != nil && voucher.FreeMonths > 0 {
-		exp := time.Now().AddDate(0, voucher.FreeMonths, 0)
-		userExpiresAt = &exp
+		// Kiểm tra mã băm một chiều (Luật BVDLCN 2025): vẫn cho đăng ký lại, nhưng không cấp lại ưu đãi người dùng mới
+		if promoBlocked, _ := models.HasActiveDeletedPromoHash(h.db, req.Email, time.Now()); promoBlocked {
+			voucher = nil
+		} else {
+			exp := time.Now().AddDate(0, voucher.FreeMonths, 0)
+			userExpiresAt = &exp
+		}
 	}
 
 	verificationToken := uuid.New().String()

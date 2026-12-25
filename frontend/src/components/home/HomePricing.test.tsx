@@ -1,10 +1,23 @@
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import HomePricing from './HomePricing'
 
 describe('HomePricing Component', () => {
+  const prevEnableVip = process.env.NEXT_PUBLIC_ENABLE_VIP
+
   beforeEach(() => {
     localStorage.clear()
+    process.env.NEXT_PUBLIC_ENABLE_VIP = 'true'
+  })
+
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_ENABLE_VIP = prevEnableVip
+  })
+
+  it('returns null when NEXT_PUBLIC_ENABLE_VIP is not true', () => {
+    process.env.NEXT_PUBLIC_ENABLE_VIP = 'false'
+    const { container } = render(<HomePricing />)
+    expect(container.firstChild).toBeNull()
   })
 
   it('renders the 2 pricing options correctly', () => {

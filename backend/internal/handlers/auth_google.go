@@ -137,13 +137,15 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 
 			cleanRefCode := strings.ToUpper(strings.TrimSpace(req.RefCode))
 			if cleanRefCode != "" {
-				var v models.Voucher
-				if err := h.db.Where("code = ?", cleanRefCode).First(&v).Error; err == nil {
-					if v.IsValid() {
-						appliedVoucher = &v
-						if v.FreeMonths > 0 {
-							exp := time.Now().AddDate(0, v.FreeMonths, 0)
-							userExpiresAt = &exp
+				if promoBlocked, _ := models.HasActiveDeletedPromoHash(h.db, email, time.Now()); !promoBlocked {
+					var v models.Voucher
+					if err := h.db.Where("code = ?", cleanRefCode).First(&v).Error; err == nil {
+						if v.IsValid() {
+							appliedVoucher = &v
+							if v.FreeMonths > 0 {
+								exp := time.Now().AddDate(0, v.FreeMonths, 0)
+								userExpiresAt = &exp
+							}
 						}
 					}
 				}
