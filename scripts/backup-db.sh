@@ -23,4 +23,9 @@ if [[ -n "${BACKUP_REMOTE_GDRIVE:-}" ]] && command -v rclone >/dev/null 2>&1; th
   rclone copy "${BACKUP_FILE}" "${BACKUP_REMOTE_GDRIVE}"
 fi
 
+if [[ -n "${BACKUP_HEARTBEAT_URL:-}" ]] && command -v curl >/dev/null 2>&1; then
+  echo "[backup] Sending heartbeat ping"
+  curl -fsS --max-time 10 "${BACKUP_HEARTBEAT_URL}" >/dev/null || echo "[backup] Warning: heartbeat ping failed"
+fi
+
 echo "[backup] Done: ${BACKUP_FILE}"

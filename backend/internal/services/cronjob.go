@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/modeptrai/exam-model-backend/internal/cache"
-	"github.com/modeptrai/exam-model-backend/internal/metrics"
 	"github.com/modeptrai/exam-model-backend/internal/models"
 	"gorm.io/gorm"
 )
@@ -43,10 +42,7 @@ func ResetWeeklyXP(db *gorm.DB) error {
 func RunWeeklyXPResetJob(ctx context.Context, db *gorm.DB, locker CronLocker, now time.Time) (bool, error) {
 	key := WeeklyXPResetLockKey(now, VietnamLocation())
 	return RunWithPeriodLock(ctx, locker, key, 48*time.Hour, func() error {
-		start := time.Now()
-		err := ResetWeeklyXP(db)
-		metrics.RecordCronJob("weekly_xp_reset", start, err)
-		return err
+		return ResetWeeklyXP(db)
 	})
 }
 
@@ -54,9 +50,7 @@ func RunWeeklyXPResetJob(ctx context.Context, db *gorm.DB, locker CronLocker, no
 func RunSubmissionsCleanupJob(ctx context.Context, db *gorm.DB, locker CronLocker, baseDir string, retentionMonths int, now time.Time) (bool, error) {
 	key := SubmissionsCleanupLockKey(now, VietnamLocation())
 	return RunWithPeriodLock(ctx, locker, key, 6*time.Hour, func() error {
-		start := time.Now()
 		_, _, err := CleanupOldSubmissionsAndDiagrams(db, baseDir, retentionMonths)
-		metrics.RecordCronJob("submissions_cleanup", start, err)
 		return err
 	})
 }

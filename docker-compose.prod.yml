@@ -9,6 +9,14 @@ x-logging: &default-logging
 services:
   postgres:
     image: pgvector/pgvector:pg15-alpine
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_preload_libraries=pg_stat_statements"
+      - "-c"
+      - "pg_stat_statements.track=all"
+      - "-c"
+      - "log_min_duration_statement=500"
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secretpassword}
@@ -124,55 +132,63 @@ services:
       - toan24h_net
     logging: *default-logging
 
-  prometheus:
-    image: prom/prometheus:latest
+  beszel:
+    image: henrygd/beszel:latest
     profiles: ["monitoring"]
     ports:
-      - "127.0.0.1:9090:9090"
+      - "127.0.0.1:8090:8090"
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
-      - prometheus_data:/prometheus
-    depends_on:
-      - backend
+      - beszel_data:/beszel_data
     restart: unless-stopped
     networks:
       - toan24h_net
     logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: '0.2'
+          memory: 64M
 
-  alertmanager:
-    image: prom/alertmanager:latest
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
     profiles: ["monitoring"]
-    ports:
-      - "127.0.0.1:9093:9093"
+    network_mode: host
     volumes:
-      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-    restart: unless-stopped
-    networks:
-      - toan24h_net
-    logging: *default-logging
-
-  grafana:
-    image: grafana/grafana:latest
-    profiles: ["monitoring"]
-    ports:
-      - "127.0.0.1:3001:3000"
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - PORT=45876
+      - KEY=${BESZEL_AGENT_KEY:-}
+    restart: unless-stopped
+    logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 48M
+
+  dozzle:
+    image: amir20/dozzle:latest
+    profiles: ["monitoring"]
+    ports:
+      - "127.0.0.1:8888:8080"
     volumes:
-      - grafana_data:/var/lib/grafana
-    depends_on:
-      - prometheus
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      - DOZZLE_NO_ANALYTICS=true
     restart: unless-stopped
     networks:
       - toan24h_net
     logging: *default-logging
+    deploy:
+      resources:
+        limits:
+          cpus: '0.1'
+          memory: 32M
 
 volumes:
   postgres_data:
   redis_data:
-  prometheus_data:
-  grafana_data:
+  beszel_data:
 
 networks:
   toan24h_net:

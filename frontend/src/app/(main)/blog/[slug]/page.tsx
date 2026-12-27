@@ -5,14 +5,14 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { 
   ArrowLeft, ArrowRight, Calendar, Clock, Share2, Sparkles, BookOpen, 
-  ChevronRight, List, CheckCircle2 
+  ChevronRight, List, CheckCircle2, Play, Image as ImageIcon
 } from 'lucide-react'
 import { getBlogPosts, BlogPost, extractH1Headings } from '@/data/blogData'
 import { fetchPublishedBlogs } from '@/lib/blogApi'
 import MathText from '@/components/ui/MathText'
 import { useToast } from '@/components/ui/ToastProvider'
 import { ShortsPlaylistStage } from '@/components/blog/ShortsPlaylistStage'
-import { parseShortsPlaylist } from '@/lib/youtubeUtils'
+import { parseShortsPlaylist, getMediaThumbnail, isImageUrl } from '@/lib/youtubeUtils'
 import { getAvatarInitial } from '@/lib/utils'
 import HomeFooter from '@/components/home/HomeFooter'
 
@@ -22,6 +22,8 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
   const [posts, setPosts] = useState<BlogPost[]>([])
   const [loaded, setLoaded] = useState(false)
   const [isAdminOrTeacher, setIsAdminOrTeacher] = useState(false)
+  const [activeShortIndex, setActiveShortIndex] = useState(0)
+  const [visiblePlaylistCount, setVisiblePlaylistCount] = useState(10)
 
   useEffect(() => {
     let active = true
@@ -253,6 +255,8 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
                     shorts={parseShortsPlaylist(post.playlistData || post.content)}
                     postTitle={post.title}
                     authorName={post.author.name}
+                    activeIndex={activeShortIndex}
+                    onActiveIndexChange={setActiveShortIndex}
                   />
                 </div>
               ) : (
@@ -352,21 +356,83 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
                 <span>{isShortsPlaylist ? 'Danh sách bài học trong Playlist' : (postHeadings.length > 0 ? 'Mục lục bài viết (H1)' : 'Trọng tâm bài giảng')}</span>
               </h3>
               
-              {isShortsPlaylist ? (
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {parseShortsPlaylist(post.playlistData || post.content).map((short, idx) => (
-                    <div 
-                      key={short.id || idx}
-                      className="p-2.5 rounded-xl bg-slate-50 hover:bg-primary/5 border border-slate-100 hover:border-primary/20 transition-all text-xs font-semibold text-slate-800 flex items-center gap-2.5"
-                    >
-                      <span className="w-6 h-6 rounded-md bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0">
-                        {idx + 1}
-                      </span>
-                      <span className="line-clamp-1">{short.title || `Mẹo giải số ${idx + 1}`}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : postHeadings.length > 0 ? (
+              {isShortsPlaylist ? (() => {
+                const allShorts = parseShortsPlaylist(post.playlistData || post.content)
+                const visibleShorts = allShorts.slice(0, visiblePlaylistCount)
+                return (
+                  <div
+                    className="space-y-2 max-h-[520px] overflow-y-auto pr-1"
+                    onScroll={(e) => {
+                      const el = e.currentTarget
+                      if (
+                        visiblePlaylistCount < allShorts.length &&
+                        el.scrollTop + el.clientHeight >= el.scrollHeight - 48
+                      ) {
+                        setVisiblePlaylistCount((prev) => Math.min(prev + 10, allShorts.length))
+                      }
+                    }}
+                  >
+                    {visibleShorts.map((short, idx) => {
+                      const isActive = idx === activeShortIndex
+                      const thumbUrl = getMediaThumbnail(short)
+                      const itemIsImage = isImageUrl(short.youtubeUrl || short.imageUrl) || (!short.videoId && !!short.youtubeUrl)
+                      return (
+                        <button
+                          key={short.id || idx}
+                          type="button"
+                          onClick={() => setActiveShortIndex(idx)}
+                          className={`w-full text-left p-2 rounded-xl border transition-all flex items-center gap-2.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                            isActive
+                              ? 'bg-primary/10 border-primary/30 shadow-2xs'
+                              : 'bg-slate-50/70 hover:bg-primary/5 border-transparent hover:border-primary/20'
+                          }`}
+                        >
+                          <span className="w-4 flex items-center justify-center shrink-0 text-xs font-semibold text-slate-500">
+                            {isActive ? (
+                              <Play className="w-3.5 h-3.5 text-primary fill-primary" />
+                            ) : (
+                              idx + 1
+                            )}
+                          </span>
+
+                          <div className="relative w-24 aspect-video rounded-lg overflow-hidden bg-slate-900 shrink-0">
+                            <img
+                              src={thumbUrl}
+                              alt={short.title || `Bài học ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                              loading="lazy"
+                            />
+                            {short.duration && !itemIsImage && (
+                              <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/80 text-white text-[10px] font-semibold leading-none tabular-nums">
+                                {short.duration}
+                              </span>
+                            )}
+                            {itemIsImage && (
+                              <span className="absolute bottom-1 right-1 p-0.5 rounded bg-black/70 text-white">
+                                <ImageIcon className="w-3 h-3" />
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className={`text-xs font-bold line-clamp-2 leading-snug ${isActive ? 'text-primary' : 'text-slate-800'}`}>
+                              {short.title || `Mẹo giải số ${idx + 1}`}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {post.author.name}
+                            </p>
+                          </div>
+                        </button>
+                      )
+                    })}
+                    {visiblePlaylistCount < allShorts.length && (
+                      <p className="text-center text-[11px] text-slate-400 py-2">
+                        Cuộn xuống để tải thêm ({visiblePlaylistCount}/{allShorts.length})
+                      </p>
+                    )}
+                  </div>
+                )
+              })() : postHeadings.length > 0 ? (
                 <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                   {postHeadings.map((heading, idx) => (
                     <a

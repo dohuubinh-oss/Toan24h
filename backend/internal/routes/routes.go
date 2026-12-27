@@ -4,13 +4,12 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/modeptrai/exam-model-backend/internal/config"
 	"github.com/modeptrai/exam-model-backend/internal/handlers"
-	"github.com/modeptrai/exam-model-backend/internal/metrics"
 	"github.com/modeptrai/exam-model-backend/internal/middleware"
 	"github.com/modeptrai/exam-model-backend/internal/repository"
 	"github.com/modeptrai/exam-model-backend/internal/services"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 // SetupRouter thiết lập toàn bộ Endpoint API cho ứng dụng
@@ -20,8 +19,10 @@ func SetupRouter() *gin.Engine {
 	// Thiết lập danh sách Proxy đáng tin cậy (ngăn IP spoofing qua X-Forwarded-For)
 	_ = r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
 
-	// Prometheus HTTP latency & request count middleware
-	r.Use(middleware.MetricsMiddleware())
+	// Sentry middleware (bắt panic và request lỗi khi có SENTRY_DSN)
+	if config.Env != nil && config.Env.SentryDSN != "" {
+		r.Use(sentrygin.New(sentrygin.Options{Repanic: true}))
+	}
 
 	// Cấu hình CORS an toàn
 	r.Use(func(c *gin.Context) {
@@ -56,15 +57,6 @@ func SetupRouter() *gin.Engine {
 	})
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "UP"})
-	})
-	promHandler := promhttp.Handler()
-	r.GET("/metrics", func(c *gin.Context) {
-		if config.RedisClient != nil {
-			if n, err := config.RedisClient.LLen(c.Request.Context(), services.CheatEventsQueueKey).Result(); err == nil {
-				metrics.CheatQueueLength.Set(float64(n))
-			}
-		}
-		promHandler.ServeHTTP(c.Writer, c.Request)
 	})
 
 	// Phục vụ các file tĩnh (ảnh đã upload) với bảo mật chống path traversal và Cache-Control thông minh

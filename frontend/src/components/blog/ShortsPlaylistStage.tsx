@@ -4,9 +4,9 @@ import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { ShortItem } from '@/data/blogData'
 import MathText from '@/components/ui/MathText'
-import { extractYouTubeVideoId, isImageUrl, getMediaThumbnail } from '@/lib/youtubeUtils'
+import { extractYouTubeVideoId, isImageUrl } from '@/lib/youtubeUtils'
 import { 
-  Play, BookOpen, Layers, Check, Bookmark, ArrowRight,
+  BookOpen, Check, Bookmark, ArrowRight,
   Image as ImageIcon, ChevronLeft, ChevronRight 
 } from 'lucide-react'
 
@@ -14,15 +14,33 @@ export interface ShortsPlaylistStageProps {
   shorts: ShortItem[]
   postTitle?: string
   authorName?: string
+  activeIndex?: number
+  onActiveIndexChange?: (index: number) => void
 }
 
 export function ShortsPlaylistStage({
   shorts = [],
   postTitle,
-  authorName = 'Ban biên tập Toan6789'
+  authorName = 'Ban biên tập Toan6789',
+  activeIndex,
+  onActiveIndexChange,
 }: ShortsPlaylistStageProps) {
-  const [currentIndex, setCurrentIndex] = useState(0)
+  const [internalIndex, setInternalIndex] = useState(0)
   const [saved, setSaved] = useState(false)
+
+  const currentIndex = activeIndex ?? internalIndex
+  const setCurrentIndex = useCallback(
+    (updater: number | ((prev: number) => number)) => {
+      const next = typeof updater === 'function' ? updater(currentIndex) : updater
+      if (onActiveIndexChange) {
+        onActiveIndexChange(next)
+      }
+      if (activeIndex === undefined) {
+        setInternalIndex(next)
+      }
+    },
+    [activeIndex, currentIndex, onActiveIndexChange]
+  )
 
   const total = shorts.length
   const currentShort = shorts[currentIndex] || null
@@ -30,12 +48,12 @@ export function ShortsPlaylistStage({
   const handlePrev = useCallback(() => {
     if (total === 0) return
     setCurrentIndex((prev) => (prev - 1 + total) % total)
-  }, [total])
+  }, [total, setCurrentIndex])
 
   const handleNext = useCallback(() => {
     if (total === 0) return
     setCurrentIndex((prev) => (prev + 1) % total)
-  }, [total])
+  }, [total, setCurrentIndex])
 
   // Keyboard navigation: ArrowLeft / ArrowRight
   useEffect(() => {
@@ -85,13 +103,10 @@ export function ShortsPlaylistStage({
     : ''
 
   return (
-    <div className="space-y-6">
-      {/* Theater 2-Column Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-slate-50/60 p-4 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs">
-        
-        {/* Left Column: 9:16 Shorts / Image Player (5 cols on lg) */}
-        <div className="lg:col-span-5 flex flex-col items-center gap-3">
-          <div className="w-full max-w-[340px] aspect-[9/16] bg-slate-950 rounded-2xl sm:rounded-3xl overflow-hidden relative shadow-md border-4 border-slate-800 flex flex-col justify-between">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 bg-white p-4 sm:p-5 lg:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+      {/* Left Column: Clean 9:16 Shorts / Image Player (4 cols on lg) */}
+      <div className="lg:col-span-4 flex flex-col items-center gap-4">
+        <div className="w-full max-w-[320px] aspect-[9/16] bg-slate-950 rounded-2xl overflow-hidden relative shadow-md border border-slate-200/60 flex flex-col justify-between">
             {/* Top brand header overlay */}
             <div className="absolute top-0 inset-x-0 p-3 z-20 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between pointer-events-none">
               <span className="text-xs font-bold text-white tracking-wider flex items-center gap-1.5">
@@ -149,20 +164,20 @@ export function ShortsPlaylistStage({
             </div>
           </div>
 
-          {/* Quick Prev / Next Controls under player for mobile & desktop */}
-          <div className="flex items-center justify-between w-full max-w-[340px] px-1">
+          {/* Minimal Prev / Counter / Next Controls */}
+          <div className="flex items-center justify-between w-full max-w-[320px] gap-2">
             <button
               type="button"
               onClick={handlePrev}
               disabled={total <= 1}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/40 text-xs font-bold transition-all shadow-2xs min-h-[40px] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/40 text-xs font-bold transition-all shadow-2xs min-h-[44px] disabled:opacity-40 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Xem video hoặc ảnh trước đó"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>Phần trước</span>
+              <span>Trước</span>
             </button>
 
-            <span className="text-xs font-bold text-slate-600 bg-white/80 border border-slate-200/80 px-3 py-1.5 rounded-lg">
+            <span className="text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-xl tabular-nums min-h-[44px] inline-flex items-center justify-center">
               {currentIndex + 1} / {total}
             </span>
 
@@ -170,25 +185,25 @@ export function ShortsPlaylistStage({
               type="button"
               onClick={handleNext}
               disabled={total <= 1}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-white hover:bg-primary/90 text-xs font-bold transition-all shadow-xs min-h-[40px] disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-primary text-white hover:bg-blue-700 text-xs font-bold transition-all shadow-xs min-h-[44px] disabled:opacity-40 disabled:pointer-events-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               aria-label="Xem video hoặc ảnh tiếp theo"
             >
-              <span>Phần tiếp</span>
+              <span>Tiếp</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Right Column: Synchronized Math Notes & Cheatsheet (7 cols on lg) */}
-        <div className="lg:col-span-7 flex flex-col justify-between bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-xs">
-          <div className="space-y-4">
-            {/* Header of Notes: Matching shorts-blog-layout.html */}
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
-              <div>
+        {/* Right Column: Airy Synchronized Math Notes & Cheatsheet (8 cols on lg) */}
+        <div className="lg:col-span-8 flex flex-col justify-between bg-slate-50/50 rounded-2xl p-5 sm:p-8 border border-slate-200/70">
+          <div className="space-y-5">
+            {/* Header of Notes */}
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/70">
+              <div className="min-w-0 flex-1">
                 <span className="badge-tag">
-                  GHI CHÚ BÀI HỌC (ĐỒNG BỘ THEO VIDEO)
+                  GHI CHÚ BÀI HỌC
                 </span>
-                <h3 className="text-lg sm:text-xl font-extrabold text-slate-800 mt-1 leading-snug">
+                <h3 className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1.5 leading-snug">
                   {currentShort.title}
                 </h3>
               </div>
@@ -196,119 +211,44 @@ export function ShortsPlaylistStage({
               <button
                 type="button"
                 onClick={handleSaveNotebook}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/40 text-xs font-semibold bg-white hover:bg-slate-50 transition-all cursor-pointer min-h-[40px] shadow-2xs shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/40 text-xs font-semibold bg-white hover:bg-slate-50 transition-all cursor-pointer min-h-[44px] shadow-2xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {saved ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-4 h-4 text-emerald-600" />
                     <span className="text-emerald-600 font-bold">Đã lưu sổ tay</span>
                   </>
                 ) : (
                   <>
-                    <Bookmark className="w-3.5 h-3.5 text-slate-500" />
+                    <Bookmark className="w-4 h-4 text-slate-500" />
                     <span>Lưu sổ tay</span>
                   </>
                 )}
               </button>
             </div>
 
-            {/* Note Content Body with step-box, formula-highlight, and LaTeX MathText */}
-            <div className="text-slate-800 text-sm leading-relaxed [&_.step-box_strong]:text-primary [&_.step-box_p]:text-slate-700 [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-primary [&_code]:font-mono">
+            {/* Note Content Body */}
+            <div className="text-slate-800 text-sm sm:text-[15px] leading-relaxed [&_.step-box_strong]:text-primary [&_.step-box_p]:text-slate-700 [&_code]:bg-white [&_code]:border [&_code]:border-slate-200/80 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-primary [&_code]:font-mono">
               <MathText content={currentShort.notes || '<p class="text-slate-400 italic">Chưa có ghi chú cho nội dung này.</p>'} />
             </div>
           </div>
 
-          {/* Action button at bottom & Micro Footer (matching shorts-blog-layout.html) */}
-          <div className="space-y-3 pt-5 mt-4 border-t border-slate-100">
+          {/* Action button & minimal footer */}
+          <div className="space-y-3 pt-6 mt-6 border-t border-slate-200/70">
             <Link
               href="/practices"
-              className="w-full min-h-[44px] rounded-xl bg-primary hover:bg-blue-700 text-white font-bold text-sm transition-all shadow-md shadow-primary/20 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-primary hover:bg-blue-700 text-white font-bold text-sm transition-all shadow-sm shadow-primary/20 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <span>Luyện tập 3 câu tương tự</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
-              <span>Mẹo: Bấm vào danh sách video bên dưới hoặc dùng phím <strong>&larr;</strong> / <strong>&rarr;</strong> để chuyển nhanh</span>
-              <span className="text-slate-500 font-medium">{authorName}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+              <span>Dùng phím <strong>&larr;</strong> / <strong>&rarr;</strong> để chuyển nhanh giữa các phần</span>
+              <span className="font-medium text-slate-600">{authorName}</span>
             </div>
           </div>
         </div>
-
-      </div>
-
-      {/* Bottom Mini Playlist Rail */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-primary" />
-            <h4 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">
-              Danh sách video trong chuyên đề ({total})
-            </h4>
-          </div>
-          <span className="text-xs text-slate-400 hidden sm:inline">Bấm vào thẻ để chuyển nhanh</span>
-        </div>
-
-        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
-          {shorts.map((item, idx) => {
-            const isActive = idx === currentIndex
-            const itemIsImage = isImageUrl(item.youtubeUrl || item.imageUrl) || (!item.videoId && !!item.youtubeUrl)
-            const thumbUrl = getMediaThumbnail(item)
-            return (
-              <div
-                key={item.id || idx}
-                data-testid={`rail-item-${idx}`}
-                role="button"
-                tabIndex={0}
-                aria-label={`Chuyển đến phần ${idx + 1}: ${item.title}`}
-                onClick={() => setCurrentIndex(idx)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    setCurrentIndex(idx)
-                  }
-                }}
-                className={`min-w-[140px] max-w-[140px] p-2 rounded-xl border transition-all cursor-pointer flex flex-col justify-between shrink-0 focus:outline-none focus:ring-2 focus:ring-primary ${
-                  isActive
-                    ? 'border-primary bg-primary/5 shadow-xs ring-2 ring-primary/20'
-                    : 'border-slate-200 hover:border-primary/40 bg-white hover:bg-slate-50'
-                }`}
-              >
-                <div className="space-y-1.5">
-                  <div className="relative aspect-[9/12] rounded-lg overflow-hidden bg-slate-900 flex items-center justify-center">
-                    <img
-                      src={thumbUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
-                      <div className="w-7 h-7 rounded-full bg-white/80 backdrop-blur-xs flex items-center justify-center text-primary shadow-xs">
-                        {itemIsImage ? (
-                          <ImageIcon className="w-3.5 h-3.5 text-primary" />
-                        ) : (
-                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                        )}
-                      </div>
-                    </div>
-                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/75 text-white text-xs font-bold leading-none">
-                      #{idx + 1}
-                    </span>
-                  </div>
-
-                  <p className={`text-xs font-bold line-clamp-2 leading-tight ${isActive ? 'text-primary' : 'text-slate-800'}`}>
-                    {item.title}
-                  </p>
-                </div>
-
-                <span className="text-xs text-slate-500 mt-2 block font-medium">
-                  {itemIsImage ? 'Hình ảnh' : (item.duration || 'Shorts')}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
     </div>
   )
 }

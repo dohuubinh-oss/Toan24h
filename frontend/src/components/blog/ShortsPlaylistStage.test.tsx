@@ -26,8 +26,8 @@ describe('ShortsPlaylistStage', () => {
     const iframe = screen.getByTitle(/YouTube Shorts Player/i)
     expect(iframe).toHaveAttribute('src', expect.stringContaining('vid11111111'))
 
-    // Verify badge tag matching shorts-blog-layout
-    expect(screen.getByText('GHI CHÚ BÀI HỌC (ĐỒNG BỘ THEO VIDEO)')).toBeInTheDocument()
+    // Verify badge tag
+    expect(screen.getByText('GHI CHÚ BÀI HỌC')).toBeInTheDocument()
 
     // Verify "Lưu sổ tay" button exists and changes to "Đã lưu sổ tay" on click
     const saveButton = screen.getByRole('button', { name: /Lưu sổ tay/i })
@@ -57,12 +57,11 @@ describe('ShortsPlaylistStage', () => {
     expect(screen.getAllByText('Mẹo Tích Phân').length).toBeGreaterThan(0)
   })
 
-  it('switches between video and image item when clicking thumbnail rail', () => {
+  it('switches between video and image item using Next button', () => {
     render(<ShortsPlaylistStage shorts={mockShorts} postTitle="Chuỗi Shorts Casio" authorName="ThS. Nguyễn Văn An" />)
     
-    // Click second item which is an image
-    const secondThumb = screen.getByTestId('rail-item-1')
-    fireEvent.click(secondThumb)
+    // Navigate to second item which is an image
+    fireEvent.click(screen.getByRole('button', { name: /Xem video hoặc ảnh tiếp theo/i }))
 
     expect(screen.getAllByText('Ảnh Cheatsheet Cực Trị').length).toBeGreaterThan(0)
     expect(screen.getByText(/Công thức cực trị bậc 3/i)).toBeInTheDocument()

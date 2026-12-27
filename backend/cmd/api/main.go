@@ -33,6 +33,10 @@ func main() {
 		gin.SetMode(ginMode)
 	}
 
+	// 1b. Khởi tạo Sentry (chỉ hoạt động khi có SENTRY_DSN)
+	flushSentry := utils.InitSentry(config.Env.SentryDSN, gin.Mode())
+	defer flushSentry()
+
 	// 2. Connect Database & Run Unified Auto Migration (Fail Fast if error)
 	if err := config.ConnectDB(config.Env.DBDSN); err != nil {
 		log.Fatalf("Database connection failed: %v", err)

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button'
 import { useToast } from '@/components/ui/ToastProvider'
 import { useSearchParams } from 'next/navigation'
 import { addBlogPost, getBlogPostByIdOrSlug, BlogPost, BlogPostType, ShortItem, extractH1Headings, slugify } from '@/data/blogData'
+import { createBlogPost, updateBlogPost } from '@/lib/blogApi'
 import { extractYouTubeVideoId, parseShortsPlaylist, isImageUrl, getMediaThumbnail } from '@/lib/youtubeUtils'
 import { ShortsPlaylistStage } from '@/components/blog/ShortsPlaylistStage'
 import { uploadTempImage, recognizeHandwriting } from '@/lib/api'
@@ -493,7 +494,7 @@ ${tocListHtml}
     toast.success(`Đã thêm mẫu đề mục H1 số ${count}!`)
   }
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     if (!title.trim()) {
       toast.error("Vui lòng nhập Tiêu đề bài viết!")
       return
@@ -546,7 +547,33 @@ ${tocListHtml}
       tags: tags.length > 0 ? tags : ['Toán6789']
     }
 
-    addBlogPost(newPost)
+    const payload = {
+      slug: finalSlug,
+      title: title.trim(),
+      summary: isFeatured ? summary.trim() : undefined,
+      content: content,
+      postType: postType,
+      playlistData: finalPlaylistData,
+      category: category,
+      coverImage: coverImage,
+      authorName: authorName.trim() || 'Biên tập viên Toan6789',
+      authorAvatar: authorAvatar,
+      authorRole: authorRole.trim() || 'Ban biên tập Toan6789',
+      readTime: postType === 'shorts_playlist' ? `${shortsList.length} Shorts` : '5 phút đọc',
+      featured: isFeatured,
+      isPublished: isPublished,
+      tags: tags.length > 0 ? tags : ['Toán6789'],
+    }
+
+    try {
+      if (editPostId) {
+        await updateBlogPost(editPostId, payload)
+      } else {
+        await createBlogPost(payload)
+      }
+    } catch {
+      addBlogPost(newPost)
+    }
     toast.success(editPostId ? "Cập nhật bài viết Blog thành công!" : "Xuất bản bài viết Blog thành công!")
     router.push(`/blog/${finalSlug}`)
   }

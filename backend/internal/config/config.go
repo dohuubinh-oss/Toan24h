@@ -23,6 +23,7 @@ type AppConfig struct {
 	PayOSAPIKey      string
 	PayOSChecksumKey string
 	EnableVIP        bool
+	SentryDSN        string
 }
 
 
@@ -76,6 +77,7 @@ func LoadConfig() error {
 	payosAPIKey := os.Getenv("PAYOS_API_KEY")
 	payosChecksumKey := os.Getenv("PAYOS_CHECKSUM_KEY")
 	enableVIP := os.Getenv("ENABLE_VIP") == "true"
+	sentryDSN := os.Getenv("SENTRY_DSN")
 
 	Env = &AppConfig{
 		Port:             port,
@@ -93,6 +95,7 @@ func LoadConfig() error {
 		PayOSAPIKey:      payosAPIKey,
 		PayOSChecksumKey: payosChecksumKey,
 		EnableVIP:        enableVIP,
+		SentryDSN:        sentryDSN,
 	}
 	return nil
 }
