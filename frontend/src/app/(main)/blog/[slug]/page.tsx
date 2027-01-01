@@ -24,6 +24,9 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
   const [isAdminOrTeacher, setIsAdminOrTeacher] = useState(false)
   const [activeShortIndex, setActiveShortIndex] = useState(0)
   const [visiblePlaylistCount, setVisiblePlaylistCount] = useState(10)
+  const [coverLoaded, setCoverLoaded] = useState(false)
+  const [activeFocusIndex, setActiveFocusIndex] = useState(0)
+  const [isPageLongerThanViewport, setIsPageLongerThanViewport] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -68,6 +71,21 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
   const postHeadings = useMemo(() => {
     return post?.content ? extractH1Headings(post.content) : []
   }, [post?.content])
+
+  useEffect(() => {
+    const checkScrollable = () => {
+      setIsPageLongerThanViewport(
+        document.documentElement.scrollHeight > window.innerHeight + 40
+      )
+    }
+    checkScrollable()
+    const timer = window.setTimeout(checkScrollable, 300)
+    window.addEventListener('resize', checkScrollable)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', checkScrollable)
+    }
+  }, [post?.id, postHeadings.length])
 
   if (!loaded) {
     return (
@@ -121,6 +139,8 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
   }
 
   const isShortsPlaylist = post.postType === 'shorts_playlist'
+  const playlistShorts = isShortsPlaylist ? parseShortsPlaylist(post.playlistData || post.content) : []
+  const shortsRelatedPosts = isShortsPlaylist ? relatedPosts.slice(0, 3) : relatedPosts
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between">
@@ -128,7 +148,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
         <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Breadcrumb Navigation - Consistent with /blog and system */}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium border-b border-slate-200/80 pb-4">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium pb-1">
           <Link href="/dashboard" className="hover:text-primary transition-colors cursor-pointer">Trang chủ</Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
           <Link href="/blog" className="hover:text-primary transition-colors cursor-pointer">Góc học tập & Blog</Link>
@@ -160,8 +180,136 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* Main Content Area (8 Cols) */}
-          <div className="lg:col-span-8 space-y-8">
-            
+          <div className="lg:col-span-8 space-y-5">
+            {isShortsPlaylist ? (
+              <>
+                <article className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden p-6 sm:p-10 space-y-6">
+                  {/* Category badge & tags */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="px-3 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs uppercase tracking-wider">
+                      {post.categoryLabel}
+                    </span>
+
+                    {post.tags && post.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {post.tags.map((tag, idx) => (
+                          <span key={idx} className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Title */}
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-snug tracking-tight">
+                    {post.title}
+                  </h1>
+
+                  {/* Author, Date, Shorts count & Share Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 py-3 border-y border-slate-100">
+                    <div className="flex items-center gap-3">
+                      {post.author.avatar ? (
+                        <img
+                          src={post.author.avatar}
+                          alt={post.author.name}
+                          className="w-11 h-11 rounded-full object-cover border-2 border-primary/20 bg-slate-100"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                            if (fallback) fallback.style.display = 'flex';
+                          }}
+                        />
+                      ) : null}
+                      <div
+                        className={`w-11 h-11 rounded-full bg-primary/10 text-primary border border-primary/20 items-center justify-center font-bold text-xs uppercase shrink-0 ${post.author.avatar ? 'hidden' : 'flex'}`}
+                      >
+                        {getAvatarInitial(post.author.name)}
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                          <span>{post.author.name}</span>
+                          <span className="text-xs px-1.5 py-0.2 bg-blue-50 text-primary font-bold rounded">Tác giả</span>
+                        </h4>
+                        <p className="text-xs text-slate-600 font-medium">{post.author.role}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-3 sm:gap-4 text-xs text-slate-600 font-medium">
+                        <span className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                          {post.publishedAt}
+                        </span>
+                        <span className="flex items-center gap-1.5 font-semibold text-primary">
+                          <Play className="w-3.5 h-3.5" />
+                          {playlistShorts.length} Shorts
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={handleShare}
+                        className="flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-primary text-xs font-bold transition-all cursor-pointer border border-slate-200/60"
+                        aria-label="Chia sẻ bài viết"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        Chia sẻ
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Interactive Shorts Stage */}
+                  <div className="pt-2">
+                    <ShortsPlaylistStage
+                      shorts={playlistShorts}
+                      postTitle={post.title}
+                      authorName={post.author.name}
+                      activeIndex={activeShortIndex}
+                      onActiveIndexChange={setActiveShortIndex}
+                    />
+                  </div>
+
+                  {/* Inline Practice Strip (unified with theory blog detail) */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-extrabold text-primary uppercase tracking-wider">
+                        Áp dụng nhanh kiến thức này
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-800">
+                        Luyện 3 câu mức độ dễ (~2 phút) để nhớ sâu công thức.
+                      </p>
+                    </div>
+                    <Link
+                      href="/practices"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-blue-700 text-xs font-bold min-h-[40px] shrink-0 transition-all shadow-xs"
+                    >
+                      <span>Luyện 3 câu ngay</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </article>
+
+                {/* Secondary Bottom Banner */}
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
+                  <div className="text-center sm:text-left space-y-0.5">
+                    <h4 className="text-sm font-extrabold text-slate-900">
+                      Chinh phục trọn bộ đề thi vào 10
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Kho đề thi chọn lọc theo chuẩn cấu trúc mới, kèm lời giải chi tiết.
+                    </p>
+                  </div>
+                  <Link
+                    href="/exams"
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:border-primary/40 hover:text-primary font-bold text-xs transition-all shrink-0 min-h-[40px] inline-flex items-center gap-1.5"
+                  >
+                    <span>Khám phá đề thi</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </>
+            ) : (
+            <>
             {/* Article Main Card */}
             <article className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden p-6 sm:p-10 space-y-6">
               
@@ -186,13 +334,6 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-snug tracking-tight">
                 {post.title}
               </h1>
-
-              {/* Optional Lead Summary */}
-              {post.summary && (
-                <p className="text-sm sm:text-base text-slate-700 font-medium italic border border-slate-200/80 p-4 bg-slate-50/80 rounded-2xl">
-                  {post.summary}
-                </p>
-              )}
 
               {/* Author, Date, ReadTime & Share Bar */}
               <div className="flex flex-wrap items-center justify-between gap-4 py-3 border-y border-slate-100">
@@ -262,43 +403,52 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
               ) : (
                 <div className="space-y-6 pt-2">
                   {post.coverImage && (
-                    <div className="relative w-full aspect-video sm:aspect-21/9 rounded-2xl overflow-hidden bg-slate-100 shadow-xs border border-slate-100">
+                    <div className="relative w-full aspect-video sm:aspect-21/9 rounded-2xl overflow-hidden bg-slate-100 shadow-xs border border-slate-200/70">
+                      {!coverLoaded && (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-100 animate-pulse">
+                          <BookOpen className="w-6 h-6 text-slate-400" />
+                          <span className="text-xs font-semibold text-slate-500">
+                            Đang tải sơ đồ tư duy bài học...
+                          </span>
+                        </div>
+                      )}
                       <Image
                         src={post.coverImage}
                         alt={post.title}
                         fill
                         priority
                         sizes="(max-width: 1024px) 100vw, 896px"
-                        className="object-cover"
+                        className={`object-cover transition-opacity duration-300 ${coverLoaded ? 'opacity-100' : 'opacity-0'}`}
+                        onLoad={() => setCoverLoaded(true)}
                       />
                     </div>
                   )}
                   <div className="text-slate-800 leading-relaxed text-sm sm:text-base font-sans [&_p:first-child]:mt-0 [&_img]:w-full [&_img]:h-auto [&_img]:rounded-2xl [&_img]:mb-6 [&_img]:object-cover [&_img]:shadow-xs">
                     <MathText content={post.content} />
                   </div>
+
+                  {/* Inline Practice Strip */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-extrabold text-primary uppercase tracking-wider">
+                        Áp dụng nhanh kiến thức này
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold text-slate-800">
+                        Luyện 3 câu mức độ dễ (~2 phút) để nhớ sâu công thức.
+                      </p>
+                    </div>
+                    <Link
+                      href="/practices"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white hover:bg-blue-700 text-xs font-bold min-h-[40px] shrink-0 transition-all shadow-xs"
+                    >
+                      <span>Luyện 3 câu ngay</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
                 </div>
               )}
 
             </article>
-
-            {/* Practice CTA Banner */}
-            <div className="bg-primary rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md">
-              <div className="space-y-1.5 text-center sm:text-left">
-                <h3 className="text-xl sm:text-2xl font-extrabold text-white">Bạn muốn rèn luyện dạng toán này?</h3>
-                <p className="text-xs sm:text-sm text-blue-100 max-w-xl">
-                  Thực hành ngay với ngân hàng đề thi thử bám sát chương trình mới, tự động chấm điểm và chỉ ra lỗi sai từng bước với AI.
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0 flex-wrap justify-center">
-                <Link
-                  href="/practices"
-                  className="px-5 py-3 rounded-xl bg-white text-primary hover:bg-slate-50 font-bold text-xs sm:text-sm transition-all shadow-md flex items-center gap-2 cursor-pointer min-h-[44px]"
-                >
-                  <span>Luyện bài tập ngay</span>
-                  <ArrowLeft className="w-4 h-4 rotate-180" />
-                </Link>
-              </div>
-            </div>
 
             {/* Previous / Next Post Navigation Card */}
             {(prevPost || nextPost) && (
@@ -335,7 +485,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
               </div>
             )}
 
-            {/* Back to Blog List Link */}
+              {/* Back to Blog List Link */}
             <div className="flex items-center justify-between pt-2">
               <Link
                 href="/blog"
@@ -345,15 +495,18 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
                 <span>Quay lại danh sách Blog</span>
               </Link>
             </div>
+            </>
+            )}
           </div>
 
           {/* Right Sticky Sidebar (4 Cols) */}
-          <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
-            {/* Quick Table of Contents / Highlights Widget (Ẩn trên mobile theo yêu cầu) */}
-            <div className="hidden md:block bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3">
+          <aside className="lg:col-span-4 flex flex-col gap-6 lg:sticky lg:top-24">
+            {/* Quick Table of Contents / Highlights Widget (Ẩn trên mobile; bài lý thuyết chỉ hiện khi trang dài hơn màn hình và có H1) */}
+            {(isShortsPlaylist || (isPageLongerThanViewport && postHeadings.length > 0)) && (
+            <div className="order-2 hidden md:block bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-100 pb-2">
                 <List className="w-4 h-4 text-primary" />
-                <span>{isShortsPlaylist ? 'Danh sách bài học trong Playlist' : (postHeadings.length > 0 ? 'Mục lục bài viết (H1)' : 'Trọng tâm bài giảng')}</span>
+                <span>{isShortsPlaylist ? 'Danh sách bài học trong Playlist' : 'Trọng tâm bài giảng'}</span>
               </h3>
               
               {isShortsPlaylist ? (() => {
@@ -433,41 +586,42 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
                   </div>
                 )
               })() : postHeadings.length > 0 ? (
-                <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-                  {postHeadings.map((heading, idx) => (
-                    <a
-                      key={heading.id || idx}
-                      href={`#${heading.id}`}
-                      className="p-2.5 rounded-xl bg-slate-50 hover:bg-primary/5 hover:text-primary border border-slate-100 hover:border-primary/20 transition-all text-xs font-semibold text-slate-700 flex items-center gap-2.5 group cursor-pointer"
-                    >
-                      <span className="w-5 h-5 rounded-md bg-primary/10 text-primary font-bold text-xs flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                        {idx + 1}
-                      </span>
-                      <span className="line-clamp-2">{heading.title}</span>
-                    </a>
-                  ))}
-                </div>
-              ) : (
-                <ul className="space-y-2 text-xs font-semibold text-slate-700">
-                  <li className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>Phương pháp nhận diện & Phân loại dạng toán</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>Công thức giải nhanh & Mẹo bấm máy Casio</span>
-                  </li>
-                  <li className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>Lưu ý bẫy đề thi & Điều kiện xác định</span>
-                  </li>
+                <ul className="space-y-0.5 text-xs max-h-72 overflow-y-auto pr-1">
+                  {postHeadings.map((heading, idx) => {
+                    const isActive = activeFocusIndex === idx
+                    return (
+                      <li key={heading.id || idx}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveFocusIndex(idx)
+                            const target = document.getElementById(heading.id)
+                            if (target) {
+                              target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                            }
+                          }}
+                          className={`w-full text-left pl-3 py-2 border-l-2 transition-all flex items-center gap-2.5 cursor-pointer ${
+                            isActive
+                              ? 'border-[#2563EB] text-[#2563EB] font-bold'
+                              : 'border-slate-200 text-slate-500 font-medium hover:text-slate-800 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="tabular-nums shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span className="line-clamp-2">{heading.title}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ul>
-              )}
+              ) : null}
             </div>
+            )}
 
             {/* Related Articles in Sidebar */}
-            {relatedPosts.length > 0 && (
-              <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3.5">
+            {shortsRelatedPosts.length > 0 && (
+              <div className="order-1 bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-3.5">
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between border-b border-slate-100 pb-2">
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-primary" />
@@ -479,7 +633,7 @@ export default function BlogDetailPage({ params }: { params: Promise<{ slug: str
                 </h3>
 
                 <div className="space-y-3">
-                  {relatedPosts.map(rel => (
+                  {shortsRelatedPosts.map(rel => (
                     <Link
                       key={rel.id}
                       href={`/blog/${rel.slug}`}

@@ -68,7 +68,6 @@ func seedBlogPosts(db *gorm.DB) error {
 	sample := models.BlogPost{
 		Slug:         "5-meo-bam-may-casio-giai-nhanh-toan-9-thi-vao-10",
 		Title:        "5 Mẹo bấm máy tính CASIO fx-580VN X giải nhanh Toán 9 ôn thi vào 10",
-		Summary:      "Hướng dẫn kiểm tra nghiệm phương trình bậc hai, định lý Vi-et và kỹ thuật CALC khi rút gọn biểu thức chứa căn.",
 		Content:      "Kỳ thi tuyển sinh vào lớp 10 môn Toán đòi hỏi học sinh vừa nắm chắc kiến thức tự luận vừa tối ưu thời gian làm bài.",
 		PostType:     "standard",
 		Category:     "Bi-Quyet-Thi",

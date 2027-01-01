@@ -6,7 +6,7 @@ import { ShortItem } from '@/data/blogData'
 import MathText from '@/components/ui/MathText'
 import { extractYouTubeVideoId, isImageUrl } from '@/lib/youtubeUtils'
 import { 
-  BookOpen, Check, Bookmark, ArrowRight,
+  BookOpen, Check, Bookmark,
   Image as ImageIcon, ChevronLeft, ChevronRight 
 } from 'lucide-react'
 
@@ -103,9 +103,9 @@ export function ShortsPlaylistStage({
     : ''
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 bg-white p-4 sm:p-5 lg:p-6 rounded-3xl border border-slate-200/80 shadow-sm">
-      {/* Left Column: Clean 9:16 Shorts / Image Player (4 cols on lg) */}
-      <div className="lg:col-span-4 flex flex-col items-center gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-[4fr_6fr] gap-5 lg:gap-6">
+      {/* Left Column: Clean 9:16 Shorts / Image Player (40%) */}
+      <div className="flex flex-col items-center gap-3.5">
         <div className="w-full max-w-[320px] aspect-[9/16] bg-slate-950 rounded-2xl overflow-hidden relative shadow-md border border-slate-200/60 flex flex-col justify-between">
             {/* Top brand header overlay */}
             <div className="absolute top-0 inset-x-0 p-3 z-20 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between pointer-events-none">
@@ -194,58 +194,33 @@ export function ShortsPlaylistStage({
           </div>
         </div>
 
-        {/* Right Column: Airy Synchronized Math Notes & Cheatsheet (8 cols on lg) */}
-        <div className="lg:col-span-8 flex flex-col justify-between bg-slate-50/50 rounded-2xl p-5 sm:p-8 border border-slate-200/70">
-          <div className="space-y-5">
+        {/* Right Column: Clean Borderless Step-by-Step Math Notes (60%) */}
+        <div className="flex flex-col">
+          <div className="space-y-4">
             {/* Header of Notes */}
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/70">
-              <div className="min-w-0 flex-1">
-                <span className="badge-tag">
-                  GHI CHÚ BÀI HỌC
-                </span>
-                <h3 className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1.5 leading-snug">
-                  {currentShort.title}
-                </h3>
-              </div>
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug min-w-0 flex-1">
+                {currentShort.title}
+              </h3>
 
               <button
                 type="button"
                 onClick={handleSaveNotebook}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:text-primary hover:border-primary/40 text-xs font-semibold bg-white hover:bg-slate-50 transition-all cursor-pointer min-h-[44px] shadow-2xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                title={saved ? 'Đã lưu sổ tay' : 'Lưu sổ tay'}
+                aria-label={saved ? 'Đã lưu sổ tay' : 'Lưu sổ tay'}
+                className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 text-slate-600 hover:text-primary hover:border-primary/40 bg-white hover:bg-slate-50 transition-all cursor-pointer shadow-2xs shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {saved ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-600" />
-                    <span className="text-emerald-600 font-bold">Đã lưu sổ tay</span>
-                  </>
+                  <Check className="w-4 h-4 text-emerald-600" />
                 ) : (
-                  <>
-                    <Bookmark className="w-4 h-4 text-slate-500" />
-                    <span>Lưu sổ tay</span>
-                  </>
+                  <Bookmark className="w-4 h-4" />
                 )}
               </button>
             </div>
 
-            {/* Note Content Body */}
-            <div className="text-slate-800 text-sm sm:text-[15px] leading-relaxed [&_.step-box_strong]:text-primary [&_.step-box_p]:text-slate-700 [&_code]:bg-white [&_code]:border [&_code]:border-slate-200/80 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-primary [&_code]:font-mono">
+            {/* Note Content Body: flat step-by-step layout without heavy inner boxes */}
+            <div className="text-slate-800 text-sm sm:text-[15px] leading-relaxed space-y-3 [&_.step-box]:!bg-transparent [&_.step-box]:!border-0 [&_.step-box]:!border-l-[3px] [&_.step-box]:!border-l-primary [&_.step-box]:!rounded-none [&_.step-box]:!p-0 [&_.step-box]:!pl-3.5 [&_.step-box]:!my-3 [&_.step-box_strong]:text-primary [&_.step-box_p]:text-slate-700 [&_.formula-highlight]:!bg-transparent [&_.formula-highlight]:!border-0 [&_.formula-highlight]:!p-0 [&_.formula-highlight]:!shadow-none [&_div]:!shadow-none [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded-md [&_code]:text-primary [&_code]:font-mono">
               <MathText content={currentShort.notes || '<p class="text-slate-400 italic">Chưa có ghi chú cho nội dung này.</p>'} />
-            </div>
-          </div>
-
-          {/* Action button & minimal footer */}
-          <div className="space-y-3 pt-6 mt-6 border-t border-slate-200/70">
-            <Link
-              href="/practices"
-              className="w-full min-h-[44px] rounded-xl bg-primary hover:bg-blue-700 text-white font-bold text-sm transition-all shadow-sm shadow-primary/20 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              <span>Luyện tập 3 câu tương tự</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
-              <span>Dùng phím <strong>&larr;</strong> / <strong>&rarr;</strong> để chuyển nhanh giữa các phần</span>
-              <span className="font-medium text-slate-600">{authorName}</span>
             </div>
           </div>
         </div>

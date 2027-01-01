@@ -87,17 +87,17 @@ export default function LectureHeader({ initialBookmarked = false, title, grade,
   return (
     <div className="space-y-8">
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-2 text-sm text-slate-500 overflow-x-auto whitespace-nowrap">
-        <Link className="hover:text-primary transition-colors" href="/student">Trang chủ</Link>
-        <ChevronRight size={16} />
-        <Link className="hover:text-primary transition-colors" href={`/lectures/lop/${grade}`}>Toán Lớp {grade}</Link>
-        <ChevronRight size={16} />
-        <span className="text-ink font-medium">{title}</span>
+      <nav className="flex items-center gap-2 text-sm text-slate-500 min-w-0">
+        <Link className="hover:text-primary transition-colors shrink-0" href="/dashboard">Trang chủ</Link>
+        <ChevronRight size={16} className="shrink-0" />
+        <Link className="hover:text-primary transition-colors shrink-0" href={`/lectures/lop/${grade}`}>Toán Lớp {grade}</Link>
+        <ChevronRight size={16} className="shrink-0" />
+        <span className="text-ink font-medium truncate">{title}</span>
       </nav>
 
       {/* Article Header */}
       <div className="space-y-4">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-ink leading-tight pl-8">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-ink leading-tight">
           {title}
         </h1>
         <div className="flex flex-wrap items-center justify-between gap-4">

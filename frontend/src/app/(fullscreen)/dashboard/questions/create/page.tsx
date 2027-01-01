@@ -53,6 +53,8 @@ function CreateQuestionContent() {
   const [currentBlockIndex, setCurrentBlockIndex] = useState(0)
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [isSaving, setIsSaving] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [verifyMap, setVerifyMap] = useState<Record<string, { status: 'pass' | 'reject'; reason: string }>>({})
   const [isAiModalOpen, setIsAiModalOpen] = useState(false)
   const [extractedJson, setExtractedJson] = useState('')
   const [editId, setEditId] = useState<string | null>(null)
@@ -361,6 +363,77 @@ function CreateQuestionContent() {
     });
   }, [currentBlockIndex])
 
+  const handleVerifyQuestions = useCallback(async () => {
+    const items: Array<{
+      id: string
+      type: string
+      content: string
+      options: string[]
+      correctAnswer: string
+      solutionGuide: any
+    }> = []
+
+    questionBlocks.forEach((block, bi) => {
+      block.questions.forEach((q, qi) => {
+        const key = `${bi}-${qi}`
+        if (verifyMap[key]) return
+        items.push({
+          id: key,
+          type: q.type || 'Trắc nghiệm',
+          content: q.content || '',
+          options: Array.isArray(q.options) ? q.options : [],
+          correctAnswer: q.correct_answer || '',
+          solutionGuide: q.solution_guide || null,
+        })
+      })
+    })
+
+    if (items.length === 0) {
+      toast.success('Tất cả câu hỏi đã được kiểm tra!')
+      return
+    }
+
+    setIsVerifying(true)
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '/api/v1'
+      const res = await fetch(`${baseUrl}/questions/verify-ai`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ questions: items.slice(0, 20) }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data?.error || 'Không thể kiểm tra câu hỏi bằng AI')
+      }
+      const next = { ...verifyMap }
+      let passed = 0
+      let rejected = 0
+      for (const r of data.results || []) {
+        if (r?.id) {
+          const status = r.status === 'reject' ? 'reject' : 'pass'
+          next[r.id] = { status, reason: r.reason || '' }
+          if (status === 'reject') rejected++
+          else passed++
+        }
+      }
+      setVerifyMap(next)
+      if (rejected > 0) {
+        toast.error(`Kiểm tra xong: ${passed} câu đạt, ${rejected} câu bị loại!`)
+      } else {
+        toast.success(`Kiểm tra xong: ${passed} câu đều đạt chuẩn!`)
+      }
+    } catch (err: any) {
+      toast.error(err?.message || 'Lỗi khi gọi AI kiểm tra câu hỏi')
+    } finally {
+      setIsVerifying(false)
+    }
+  }, [questionBlocks, verifyMap])
+
   const handleSave = useCallback(async () => {
     if (questionBlocks.length === 0) {
       toast.error("Không có câu hỏi nào để lưu!");
@@ -534,6 +607,16 @@ function CreateQuestionContent() {
           </div>
           
           <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleVerifyQuestions}
+              disabled={isVerifying || isSaving || questionBlocks.length === 0}
+              className="min-h-[44px] px-4 flex items-center gap-2 rounded-xl font-bold text-xs border-primary/30 text-primary hover:bg-primary/5"
+            >
+              {isVerifying ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              {isVerifying ? "Đang kiểm tra..." : "Kiểm tra câu hỏi"}
+            </Button>
             <Button onClick={handleSave} disabled={isSaving || questionBlocks.length === 0} className="min-h-[44px] px-6 flex items-center gap-2 shadow-sm shadow-primary/20 rounded-xl font-bold text-xs">
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {isSaving ? "Đang lưu..." : (editId ? "Cập nhật" : "Lưu vào ngân hàng")}
@@ -548,6 +631,23 @@ function CreateQuestionContent() {
           
           {/* Left Column - Input and Editor */}
           <div className="lg:col-span-8 space-y-6">
+            {verifyMap[`${currentBlockIndex}-${currentQuestionIndex}`] && (() => {
+              const v = verifyMap[`${currentBlockIndex}-${currentQuestionIndex}`]
+              const isRejected = v.status === 'reject'
+              return (
+                <div className={`px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 ${
+                  isRejected
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                }`}>
+                  <span>
+                    {isRejected
+                      ? `Bị loại: ${v.reason || 'AI phát hiện đáp án hoặc lời giải chưa chính xác.'}`
+                      : 'Đạt: AI xác nhận đáp án và lời giải hợp lệ.'}
+                  </span>
+                </div>
+              )
+            })()}
             <JsonInputSection 
               onProcessJson={handleProcessJson}
               onAiExtract={() => setIsAiModalOpen(true)}

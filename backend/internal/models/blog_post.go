@@ -11,7 +11,6 @@ type BlogPost struct {
 	ID           uuid.UUID      `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
 	Slug         string         `gorm:"type:varchar(255);uniqueIndex;not null" json:"slug"`
 	Title        string         `gorm:"type:varchar(500);not null" json:"title"`
-	Summary      string         `gorm:"type:text" json:"summary,omitempty"`
 	Content      string         `gorm:"type:text;not null" json:"content"`
 	PostType     string         `gorm:"type:varchar(32);not null;default:'standard'" json:"postType"`
 	PlaylistData *string        `gorm:"type:jsonb" json:"playlistData,omitempty"`

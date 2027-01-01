@@ -18,6 +18,7 @@ import { addBlogPost, getBlogPostByIdOrSlug, BlogPost, BlogPostType, ShortItem, 
 import { createBlogPost, updateBlogPost } from '@/lib/blogApi'
 import { extractYouTubeVideoId, parseShortsPlaylist, isImageUrl, getMediaThumbnail } from '@/lib/youtubeUtils'
 import { ShortsPlaylistStage } from '@/components/blog/ShortsPlaylistStage'
+import { AiBlogGeneratorModal, GeneratedBlogPayload } from '@/components/blog/AiBlogGeneratorModal'
 import { uploadTempImage, recognizeHandwriting } from '@/lib/api'
 import { getAvatarInitial } from '@/lib/utils'
 import { Suspense } from 'react'
@@ -64,6 +65,7 @@ function CreateBlogPostContent() {
 
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit')
   const [editPostId, setEditPostId] = useState<string | null>(null)
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false)
 
   // Form Fields State
   const [postType, setPostType] = useState<BlogPostType>('standard')
@@ -634,6 +636,15 @@ ${tocListHtml}
               </button>
             </div>
 
+            <button
+              type="button"
+              onClick={() => setIsAiModalOpen(true)}
+              className="min-h-[40px] px-3.5 rounded-xl border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Tạo bằng AI</span>
+            </button>
+
             <Button onClick={handlePublish} className="min-h-[44px] px-6 font-bold text-xs rounded-xl flex items-center gap-2 shadow-sm shadow-primary/20 cursor-pointer">
               <Send className="w-4 h-4" />
               <span>
@@ -645,6 +656,39 @@ ${tocListHtml}
           </div>
         </div>
       </header>
+
+      <AiBlogGeneratorModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        defaultPostType={postType}
+        defaultCategory={category}
+        onApply={(data: GeneratedBlogPayload, selectedType: BlogPostType) => {
+          setPostType(selectedType)
+          if (data.title) {
+            setTitle(data.title)
+            if (!isCustomSlug) setSlug(slugify(data.title))
+          }
+          if (data.tags && data.tags.length > 0) {
+            setTags(data.tags)
+          }
+          if (selectedType === 'shorts_playlist' && data.shorts && data.shorts.length > 0) {
+            setShortsList(
+              data.shorts.map((s, idx) => ({
+                id: `ai-short-${Date.now()}-${idx}`,
+                youtubeUrl: '',
+                videoId: '',
+                title: s.title,
+                duration: s.duration || '0:45',
+                notes: s.notes || '',
+              }))
+            )
+          } else if (data.content) {
+            setContent(data.content)
+          }
+          setActiveTab('edit')
+          toast.success('Đã điền nội dung bài viết do AI tạo!')
+        }}
+      />
 
       {/* Main Layout matching http://localhost:3000/dashboard/questions/create */}
       <main className="max-w-7xl mx-auto p-4 lg:p-6 pb-28 lg:pb-28">

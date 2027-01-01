@@ -109,23 +109,22 @@ Với bài toán rút gọn biểu thức chứa căn thức bậc hai:
         videoId: 'dQw4w9WgXcQ',
         title: 'Mẹo 1: Bấm máy tìm cực trị hàm bậc 3 trong 5 giây',
         duration: '0:45',
-        notes: `<div class="step-box">
-  <strong class="text-primary text-[13px] uppercase font-bold tracking-wider">BƯỚC 1: DẠNG TOÁN & ĐỀ BÀI</strong>
+        notes: `<div class="step-box" style="border-left: 3px solid #2563EB; padding-left: 14px;">
   <p class="text-sm text-slate-700 mt-1">
     Cho hàm số bậc ba: $y = ax^3 + bx^2 + cx + d \\quad (a \\neq 0)$ có 2 điểm cực trị $x_1, x_2$.
   </p>
-  <div class="formula-highlight math-font">
-    y = \\left(\\frac{2c}{3} - \\frac{2b^2}{9a}\\right)x + \\left(d - \\frac{bc}{9a}\\right)
-  </div>
+  <p class="text-sm text-slate-800 mt-2">
+    $$y = \\left(\\frac{2c}{3} - \\frac{2b^2}{9a}\\right)x + \\left(d - \\frac{bc}{9a}\\right)$$
+  </p>
 </div>
-<div class="step-box" style="border-left-color: #10B981;">
-  <strong style="color: #059669;" class="text-[13px] uppercase font-bold tracking-wider">BƯỚC 2: MẸO BẤM MÁY TRONG 15 GIÂY</strong>
-  <p class="text-sm text-slate-700 mt-1">
+<div class="mt-3">
+  <p class="text-base font-bold text-primary mb-1.5">Làm từng bước sau</p>
+  <p class="text-sm text-slate-700">
     Nhập lệnh <strong>MENU &rarr; 9 &rarr; 2 &rarr; 3</strong> trên fx-580VNX, nhập hệ số và ấn phím <strong>=</strong> liên tiếp để đọc ngay tọa độ cực trị ($x_{CĐ}, y_{CĐ}$) và ($x_{CT}, y_{CT}$).
   </p>
 </div>
 <div class="callout-warning">
-  <strong>Lưu ý quan trọng:</strong> Luôn kiểm tra hệ số $a \\neq 0$ và xem màn hình máy tính có hiển thị đủ 2 cực trị trước khi kết luận.
+  <strong>Lưu ý:</strong> Luôn kiểm tra hệ số $a \\neq 0$ và xem màn hình máy tính có hiển thị đủ 2 cực trị trước khi kết luận.
 </div>`
       },
       {
@@ -134,18 +133,17 @@ Với bài toán rút gọn biểu thức chứa căn thức bậc hai:
         videoId: 'jNQXAC9IVRw',
         title: 'Mẹo 2: Giải hệ phương trình bậc nhất hai ẩn & kiểm tra nghiệm vô số',
         duration: '0:52',
-        notes: `<div class="step-box">
-  <strong class="text-primary text-[13px] uppercase font-bold tracking-wider">BƯỚC 1: NHẬN DIỆN HỆ PHƯƠNG TRÌNH</strong>
+        notes: `<div class="step-box" style="border-left: 3px solid #2563EB; padding-left: 14px;">
   <p class="text-sm text-slate-700 mt-1">
     Hệ 2 phương trình bậc nhất 2 ẩn dạng chuẩn:
   </p>
-  <div class="formula-highlight math-font">
-    \\begin{cases} a_1 x + b_1 y = c_1 \\\\ a_2 x + b_2 y = c_2 \\end{cases}
-  </div>
+  <p class="text-sm text-slate-800 mt-2">
+    $$\\begin{cases} a_1 x + b_1 y = c_1 \\\\ a_2 x + b_2 y = c_2 \\end{cases}$$
+  </p>
 </div>
-<div class="step-box" style="border-left-color: #10B981;">
-  <strong style="color: #059669;" class="text-[13px] uppercase font-bold tracking-wider">BƯỚC 2: THAO TÁC CASIO 580VNX</strong>
-  <p class="text-sm text-slate-700 mt-1">
+<div class="mt-3">
+  <p class="text-base font-bold text-primary mb-1.5">Làm từng bước sau</p>
+  <p class="text-sm text-slate-700">
     Bấm <strong>MENU &rarr; 9 &rarr; 1 &rarr; 2</strong>, sau đó nhập lần lượt các hệ số $a_1, b_1, c_1$ và $a_2, b_2, c_2$.
   </p>
 </div>
@@ -159,18 +157,17 @@ Với bài toán rút gọn biểu thức chứa căn thức bậc hai:
         videoId: 'kJQP7kiw5Fk',
         title: 'Mẹo 3: Tìm nhanh BCNN và ƯCLN phân tích thừa số nguyên tố',
         duration: '0:38',
-        notes: `<div class="step-box">
-  <strong class="text-primary text-[13px] uppercase font-bold tracking-wider">BƯỚC 1: PHÂN TÍCH THỪA SỐ NGUYÊN TỐ (FACT)</strong>
+        notes: `<div class="step-box" style="border-left: 3px solid #2563EB; padding-left: 14px;">
   <p class="text-sm text-slate-700 mt-1">
     Nhập số cần phân tích (ví dụ $1260$) &rarr; bấm phím <strong>=</strong> &rarr; bấm tổ hợp <strong>SHIFT + FACT</strong> (phím dấu độ phút giây $\\circ '''$).
   </p>
-  <div class="formula-highlight math-font">
-    1260 = 2^2 \\times 3^2 \\times 5 \\times 7
-  </div>
+  <p class="text-sm text-slate-800 mt-2">
+    $$1260 = 2^2 \\times 3^2 \\times 5 \\times 7$$
+  </p>
 </div>
-<div class="step-box" style="border-left-color: #10B981;">
-  <strong style="color: #059669;" class="text-[13px] uppercase font-bold tracking-wider">BƯỚC 2: TÍNH NHANH GCD (ƯCLN) VÀ LCM (BCNN)</strong>
-  <p class="text-sm text-slate-700 mt-1">
+<div class="mt-3">
+  <p class="text-base font-bold text-primary mb-1.5">Làm từng bước sau</p>
+  <p class="text-sm text-slate-700">
     - <strong>ƯCLN:</strong> Bấm <strong>ALPHA + (x)</strong> $(GCD) \\rightarrow a \\rightarrow$ <strong>SHIFT + )</strong> (,) $\\rightarrow b \\rightarrow$ <strong>) =</strong><br/>
     - <strong>BCNN:</strong> Bấm <strong>ALPHA + (÷)</strong> $(LCM) \\rightarrow a \\rightarrow$ <strong>SHIFT + )</strong> (,) $\\rightarrow b \\rightarrow$ <strong>) =</strong>
   </p>

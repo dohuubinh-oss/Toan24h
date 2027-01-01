@@ -46,8 +46,11 @@ type GeneratedQuestionDTO struct {
 	SolutionGuide   any      `json:"solutionGuide"`
 	Hint            string   `json:"hint"`
 	QuickSolveTips  string   `json:"quickSolveTips"`
-	GeneralMethod   string   `json:"generalMethod"`
-	Mistakes        string   `json:"mistakes"`
+	GeneralMethod   string            `json:"generalMethod"`
+	Mistakes        string            `json:"mistakes"`
+	ProblemTypeCode string            `json:"problemTypeCode,omitempty"`
+	ExpectedTimeS   int               `json:"expectedTimeS,omitempty"`
+	ErrorTags       map[string]string `json:"errorTags,omitempty"`
 }
 
 func (r GenerateQuestionsByTopicRequest) TotalCount() int {
@@ -235,6 +238,9 @@ func GenerateQuestionsByTopic(ctx context.Context, req GenerateQuestionsByTopicR
 		if questions[i].Tags == nil {
 			questions[i].Tags = []string{}
 		}
+		if questions[i].ErrorTags == nil {
+			questions[i].ErrorTags = map[string]string{}
+		}
 	}
 
 	return questions, fallbackNotice, nil
@@ -315,9 +321,20 @@ QUY TẮC BẮT BUỘC:
     "hint": "Gợi ý ngắn",
     "quickSolveTips": "Mẹo giải nhanh (nếu có)",
     "generalMethod": "Phương pháp chung ngắn gọn",
-    "mistakes": "Sai lầm thường gặp (nếu có)"
+    "mistakes": "Sai lầm thường gặp (nếu có)",
+    "problemTypeCode": "ma_dang_bai_snake_case_khong_dau",
+    "expectedTimeS": 60,
+    "errorTags": {
+      "$x = 1$": "quen_doi_dau",
+      "$x = 3$": "tinh_toan_sai",
+      "$x = 4$": "nham_cong_thuc"
+    }
   }
-]`,
+]
+(Lưu ý cho Learning Analytics:
+- "problemTypeCode": mã định danh dạng bài viết thường snake_case không dấu (vd: "nhan_don_thuc_da_thuc").
+- "expectedTimeS": thời gian chuẩn tính bằng giây để học sinh trung bình giải câu này (vd: Nhận biết 30-45, Thông hiểu 60, Vận dụng 90-120, Vận dụng cao 180).
+- "errorTags": với câu "Trắc nghiệm", map CHÍNH XÁC từng phương án SAI trong "options" sang 1 mã lỗi ngắn snake_case không dấu (vd: quen_doi_dau, nham_cong_thuc, thieu_dieu_kien, sai_thu_tu_phep_tinh, tinh_toan_sai, nham_dau_hieu). KHÔNG đưa đáp án đúng vào "errorTags". Với "Tự luận"/"Trả lời ngắn", để "errorTags": {}.)`,
 		req.Grade,
 		req.TotalCount(),
 		req.Topic,

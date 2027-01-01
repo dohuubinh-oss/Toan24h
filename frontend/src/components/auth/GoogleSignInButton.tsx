@@ -27,10 +27,15 @@ export default function GoogleSignInButton({
   const [isGisLoaded, setIsGisLoaded] = useState(false)
   const googleBtnRef = useRef<HTMLDivElement>(null)
   const refCodeRef = useRef(refCode)
+  const onSuccessRef = useRef(onSuccess)
 
   useEffect(() => {
     refCodeRef.current = refCode
   }, [refCode])
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess
+  }, [onSuccess])
 
   const handleCredentialResponse = useCallback(async (response: any) => {
     if (!response || !response.credential) {
@@ -48,8 +53,8 @@ export default function GoogleSignInButton({
           }
         }
         toast.success(`Đăng nhập Google thành công! Xin chào ${res.user.fullName || 'bạn'}`)
-        if (onSuccess) {
-          onSuccess(res.user)
+        if (onSuccessRef.current) {
+          onSuccessRef.current(res.user)
         } else {
           setTimeout(() => {
             if (res.user.role === 'admin' || res.user.role === 'teacher') {
@@ -66,7 +71,7 @@ export default function GoogleSignInButton({
     } finally {
       setIsLoading(false)
     }
-  }, [onSuccess])
+  }, [])
 
   useEffect(() => {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''
@@ -176,7 +181,7 @@ export default function GoogleSignInButton({
   }
 
   return (
-    <div className="w-full flex flex-col items-center">
+    <div className="w-full min-h-[44px] flex flex-col items-center justify-center">
       {/* Container for Google's official rendered button */}
       <div
         ref={googleBtnRef}

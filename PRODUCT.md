@@ -8,13 +8,13 @@ web
 
 ## Users
 
-- **Học sinh Tiểu học & THCS (Khối 5, 6, 7, 8, 9):** Học sinh Lớp 5 ôn tập kiến thức nền tảng và luyện đề thi chuyển cấp vào Lớp 6 chất lượng cao; học sinh Khối 6, 7, 8, 9 ôn tập kiến thức môn Toán theo khung chương trình GDPT mới, luyện đề thi giữa kỳ, cuối kỳ và thi tuyển sinh vào lớp 10. Cần trải nghiệm thi thử trực chiến có bấm giờ, chấm điểm tự động, lời giải chi tiết từng bước (KaTeX) và môi trường thi tập trung không xao nhãng.
+- **Học sinh Tiểu học & THCS (Khối 4, 5, 6, 7, 8, 9):** Học sinh Lớp 4, Lớp 5 ôn tập kiến thức nền tảng và luyện đề thi chuyển cấp vào Lớp 6 chất lượng cao; học sinh Khối 6, 7, 8, 9 ôn tập kiến thức môn Toán theo khung chương trình GDPT mới, luyện đề thi giữa kỳ, cuối kỳ và thi tuyển sinh vào lớp 10. Cần trải nghiệm thi thử trực chiến có bấm giờ, chấm điểm tự động, lời giải chi tiết từng bước (KaTeX) và môi trường thi tập trung không xao nhãng.
 - **Phụ huynh học sinh:** Theo dõi tiến độ học tập, chuỗi ngày học liên tục (streak) và bảng điểm của con thông qua kênh liên kết tự động Telegram Bot; đăng ký và gia hạn các gói học tập VIP (1, 3, 6, 12 tháng) qua mã quét VietQR.
 - **Giáo viên & Đội ngũ Soạn đề (Staff):** Xây dựng và quản lý Ngân hàng câu hỏi Toán học; soạn thảo công thức với KaTeX/MathLive; chụp ảnh hình vẽ/bài viết tay từ điện thoại chuyển thẳng lên web qua Mobile QR; kiểm tra câu hỏi mồ côi (orphan check); chấm bài tự luận (`needs-review`) và thẩm định đơn phúc khảo (`appeals`).
 
 ## Product Purpose
 
-- `toan6789.vn` là nền tảng số hóa học tập và thi thử trực tuyến chuyên sâu cho môn Toán bậc Tiểu học chuyển cấp & Trung học Cơ sở (Lớp 5 đến Lớp 9).
+- `toan6789.vn` là nền tảng số hóa học tập và thi thử trực tuyến chuyên sâu cho môn Toán bậc Tiểu học (Lớp 4, Lớp 5) & Trung học Cơ sở (Lớp 6 đến Lớp 9).
 - **Mục đích tồn tại:** Giải quyết bài toán thiếu hụt công cụ luyện thi Toán chuyên biệt từ Lớp 5 đến Lớp 9, xóa bỏ rào cản hiển thị công thức toán học phức tạp trên nền tảng số, và cung cấp môi trường phòng thi thực chiến chuẩn quy chế cho học sinh toàn quốc.
 - **Định nghĩa thành công:** Học sinh nâng cao điểm số và năng lực giải quyết vấn đề môn Toán; tỷ lệ hoàn thành đề thi cao; hệ thống chịu tải mượt mà khi hơn 1,000 học sinh tham gia thi thử đồng thời (Spike Traffic).
 

@@ -137,7 +137,7 @@ export default function BlogListPage() {
         <div className="max-w-7xl mx-auto space-y-8">
         
         {/* Standard System Header with Breadcrumbs & Action Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
           <div>
             <div className="flex items-center gap-2 text-xs text-slate-500 mb-2 font-medium">
               <Link href="/dashboard" className="hover:text-primary cursor-pointer transition-colors">Trang chủ</Link>

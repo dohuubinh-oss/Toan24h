@@ -22,7 +22,6 @@ func NewBlogHandler() *BlogHandler {
 type blogUpsertRequest struct {
 	Slug         string   `json:"slug" binding:"required"`
 	Title        string   `json:"title" binding:"required"`
-	Summary      string   `json:"summary"`
 	Content      string   `json:"content" binding:"required"`
 	PostType     string   `json:"postType"`
 	PlaylistData *string  `json:"playlistData"`
@@ -53,7 +52,7 @@ func (h *BlogHandler) ListPublishedBlogs(c *gin.Context) {
 	}
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		like := "%" + q + "%"
-		query = query.Where("title ILIKE ? OR summary ILIKE ?", like, like)
+		query = query.Where("title ILIKE ?", like)
 	}
 
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -164,7 +163,6 @@ func (h *BlogHandler) CreateBlog(c *gin.Context) {
 	post := models.BlogPost{
 		Slug:         strings.TrimSpace(req.Slug),
 		Title:        strings.TrimSpace(req.Title),
-		Summary:      req.Summary,
 		Content:      req.Content,
 		PostType:     postType,
 		PlaylistData: req.PlaylistData,
@@ -223,7 +221,6 @@ func (h *BlogHandler) UpdateBlog(c *gin.Context) {
 
 	post.Slug = strings.TrimSpace(req.Slug)
 	post.Title = strings.TrimSpace(req.Title)
-	post.Summary = req.Summary
 	post.Content = req.Content
 	if req.PostType != "" {
 		post.PostType = req.PostType

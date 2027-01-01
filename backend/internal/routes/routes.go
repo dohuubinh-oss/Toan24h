@@ -200,6 +200,15 @@ func SetupRouter() *gin.Engine {
 		protected.GET("/exam-results/:id", handlers.GetExamResultByID)
 		protected.POST("/exam-results/:id/appeal", handlers.AppealExamResult)
 
+		// Learning Analytics (student endpoints)
+		analyticsService := services.NewLearningAnalyticsService(config.DB)
+		analyticsHandler := handlers.NewLearningAnalyticsHandler(analyticsService)
+		protected.POST("/analytics/attempts", analyticsHandler.RecordAttempts)
+		protected.GET("/analytics/weak-points", analyticsHandler.GetMyWeakPoints)
+		protected.GET("/analytics/error-patterns", analyticsHandler.GetMyErrorPatterns)
+		protected.GET("/analytics/hint-dependency", analyticsHandler.GetMyHintDependency)
+		protected.GET("/analytics/parent-report", analyticsHandler.GetMyParentReport)
+
 		// Staff Management Group (Admin & Teacher)
 		staff := protected.Group("")
 		staff.Use(middleware.RoleMiddleware("admin", "teacher"))
@@ -208,6 +217,7 @@ func SetupRouter() *gin.Engine {
 			staff.POST("/questions/bulk", handlers.BulkCreateQuestions)
 			staff.POST("/questions/extract-ai", middleware.RateLimiter(10, time.Minute, "extract-ai-q"), handlers.ExtractAIQuestions)
 			staff.POST("/questions/generate-by-topic", middleware.RateLimiter(10, time.Minute, "gen-ai-q"), handlers.GenerateQuestionsByTopic)
+			staff.POST("/questions/verify-ai", middleware.RateLimiter(10, time.Minute, "verify-ai-q"), handlers.VerifyQuestionsAI)
 			staff.POST("/questions/refine-diagram-svg", handlers.RefineGeometryDiagram)
 			staff.PUT("/questions/:id", handlers.UpdateQuestion)
 			staff.DELETE("/questions/:id", handlers.DeleteQuestion)
@@ -230,6 +240,7 @@ func SetupRouter() *gin.Engine {
 			// Blogs admin & teacher
 			staff.GET("/dashboard/blogs", blogHandler.ListAllBlogs)
 			staff.POST("/dashboard/blogs", blogHandler.CreateBlog)
+			staff.POST("/dashboard/blogs/generate-ai", middleware.RateLimiter(10, time.Minute, "gen-ai-blog"), handlers.GenerateBlogAIHandler)
 			staff.PUT("/dashboard/blogs/:id", blogHandler.UpdateBlog)
 			staff.DELETE("/dashboard/blogs/:id", blogHandler.DeleteBlog)
 
@@ -249,6 +260,9 @@ func SetupRouter() *gin.Engine {
 			voucherHandler := handlers.NewVoucherHandler(config.DB)
 			staff.GET("/vouchers", voucherHandler.GetVouchers)
 			staff.POST("/vouchers", voucherHandler.CreateVoucher)
+
+			// Learning Analytics bottlenecks (admin & teacher)
+			staff.GET("/analytics/bottlenecks", analyticsHandler.GetBottlenecks)
 		}
 
 		protected.POST("/ocr", middleware.RateLimiter(10, time.Minute, "ocr"), ocrHandler.ExtractText)

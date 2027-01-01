@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, GraduationCap, ArrowLeft, AlertTriangle } from 'lucide-react'
@@ -99,7 +99,7 @@ export default function LoginForm() {
     }
   }
 
-  const handleGoogleSuccess = (user: any) => {
+  const handleGoogleSuccess = useCallback((user: any) => {
     setTimeout(() => {
       if (user.role === 'admin' || user.role === 'teacher') {
         window.location.href = '/dashboard/lectures'
@@ -107,7 +107,7 @@ export default function LoginForm() {
         window.location.href = '/lectures'
       }
     }, 400)
-  }
+  }, [])
 
   return (
     <div className="w-full lg:w-1/2 flex items-center justify-center p-8 lg:p-16 bg-white">

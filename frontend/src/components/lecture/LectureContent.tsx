@@ -65,11 +65,11 @@ export function LectureConcept({ basicConcept, isStaff = false, grade = '', topi
             <ChevronDown className="text-slate-400 transition-transform duration-300 group-open:rotate-180" size={20} />
           </div>
         </summary>
-        <div className="p-6 sm:p-8 pt-2 flex-grow">
+        <div className="p-0 flex-grow">
           <div className="flex flex-col h-full">
-            <div className="flex-grow rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
+            <div className="flex-grow">
               <MathText 
-                className="prose max-w-none text-slate-800 [&_img]:!w-full [&_img]:!min-w-full [&_img]:!max-w-full [&_img]:!h-auto [&_img]:block [&_img]:rounded-xl [&_img]:my-4 [&_img]:shadow-xs [&_p:has(img)]:w-full"
+                className="prose max-w-none text-slate-800 [&_img]:!w-full [&_img]:!min-w-full [&_img]:!max-w-full [&_img]:!h-auto [&_img]:block [&_img]:m-0 [&_p:has(img)]:w-full [&_p:has(img)]:m-0 [&_p:not(:has(img))]:px-6 [&_p:not(:has(img))]:py-3 [&_h1]:px-6 [&_h2]:px-6 [&_h3]:px-6 [&_ul]:px-6 [&_ol]:px-6"
                 content={basicConcept}
               />
             </div>
